@@ -248,7 +248,7 @@ class TestEngineLifecycleAndRecovery(unittest.TestCase):
             try:
                 self.assertEqual(status["engine"]["state"], EngineState.OPERATIONAL.value)
                 counts = status["modules"]["summary"]
-                self.assertEqual(counts["operational"], 16)
+                self.assertEqual(counts["operational"], 17)
                 self.assertEqual(counts["unavailable"], 0)
                 self.assertEqual(counts["failed"], 0)
 
@@ -297,6 +297,14 @@ class TestEngineLifecycleAndRecovery(unittest.TestCase):
                 self.assertEqual(engine.registry.get_module("simulation_engine")["implemented"], True)
                 self.assertTrue(engine.simulation_engine.status()["hypothetical_only"])
                 self.assertTrue(engine.simulation_engine.status()["no_external_operations"])
+
+                # Phase 15 Multi-Model Intelligence is now a real operational routing module
+                self.assertEqual(engine.registry.get_module("multi_model_intelligence")["state"], "operational")
+                self.assertIsNotNone(engine.multi_model_intelligence)
+                self.assertEqual(engine.registry.get_module("multi_model_intelligence")["phase"], "15")
+                self.assertEqual(engine.registry.get_module("multi_model_intelligence")["implemented"], True)
+                self.assertTrue(engine.multi_model_intelligence.status()["free_only_default"])
+                self.assertFalse(engine.multi_model_intelligence.status()["allow_paid_models"])
 
                 # Real module stop/start lifecycle
                 self.assertTrue(engine.stop_module("health_monitor")["ok"])

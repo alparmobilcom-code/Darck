@@ -172,6 +172,11 @@ class NeuralCoreEngine:
             }
         )
         self.registry.register(self.simulation_engine_module, self.context)
+
+        # Phase 15 — Multi-Model Intelligence
+        from multi_model_intelligence.module import MultiModelIntelligenceModule
+        self.multi_model_intelligence_module = MultiModelIntelligenceModule()
+        self.registry.register(self.multi_model_intelligence_module, self.context)
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -242,6 +247,12 @@ class NeuralCoreEngine:
     def simulation_engine(self):
         """Return active SimulationEngineService instance if operational, else None."""
         mod = getattr(self, "simulation_engine_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def multi_model_intelligence(self):
+        """Return active MultiModelService instance if operational, else None."""
+        mod = getattr(self, "multi_model_intelligence_module", None)
         return mod.service if mod is not None else None
 
     @property

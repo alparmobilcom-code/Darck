@@ -1,0 +1,23 @@
+{
+  "db_path": "data/oracle_engine/decisions.db",
+  "config_file": "config/oracle_engine.json",
+  "max_request_chars": 4000,
+  "max_attempts": 3,
+  "min_confidence": 0.45,
+  "evidence_limit": 3,
+  "memory_limit": 3,
+  "vault_limit": 3,
+  "max_subtasks": 6,
+  "language": "hu",
+  "include_context": true,
+  "retry_broaden": true,
+  "response_max_evidence_chars": 600,
+  "module_weights": {
+    "knowledge_vault": 1.0,
+    "shadow_memory": 1.0,
+    "code_intelligence": 1.0,
+    "web_hunter": 1.0,
+    "deep_reader": 0.9,
+    "oracle_engine": 0.8
+  }
+}

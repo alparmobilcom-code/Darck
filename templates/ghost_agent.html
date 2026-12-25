@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ghost-agent.css') }}">
+  <script src="{{ url_for('static', filename='js/ghost-agent.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+{% call page_header(
+  "Supervised Agent · Phase 13 Live",
+  "Ghost Agent",
+  "A supervised digital agent that interprets tasks, decomposes them into dependency-ordered workflows, "
+  "reads/analyzes project files and documents, researches the web through Web Hunter, and prepares "
+  "backup-first file changes behind explicit approval. Downloaded code is never executed."
+) %}
+  <button type="button" class="btn" id="gaRefresh">{{ icon('activity', 15) }} Refresh</button>
+{% endcall %}
+
+<div id="gaToast" class="ga-toast" role="status" aria-live="polite"></div>
+
+<section class="grid grid-4" aria-label="Ghost Agent live status">
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Workflows</span>
+      <span class="stat-icon">{{ icon('layers', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="gaStatWorkflows">0</span>
+      <span class="stat-unit">total</span>
+    </div>
+    <div class="stat-foot">
+      <span id="gaStatWorkflowsFoot">No active workflows</span>
+      <span class="tag tag-info">SQLITE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Pending approvals</span>
+      <span class="stat-icon">{{ icon('shield', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="gaStatApprovals">0</span>
+      <span class="stat-unit">human gates</span>
+    </div>
+    <div class="stat-foot">
+      <span id="gaStatApprovalsFoot">0 approved · 0 rejected</span>
+      <span class="tag tag-warn">REVIEW</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Applied changes</span>
+      <span class="stat-icon">{{ icon('check', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="gaStatChanges">0</span>
+      <span class="stat-unit">files</span>
+    </div>
+    <div class="stat-foot">
+      <span id="gaStatChangesFoot">0 pending · 0 rolled back</span>
+      <span class="tag tag-ok">ROLLBACK</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Safety gates</span>
+      <span class="stat-icon">{{ icon('shield', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="gaStatSafety">ON</span>
+      <span class="stat-unit">enforced</span>
+    </div>
+    <div class="stat-foot">
+      <span id="gaStatSafetyFoot">Backups + trash + allowlisted commands</span>
+      <span class="tag tag-ok" id="gaSafetyTag">ENFORCED</span>
+    </div>
+  </article>
+</section>
+
+<section class="grid grid-2" aria-label="Ghost Agent safety contract" style="margin-top: 1rem;">
+  <div class="panel" style="margin: 0;">
+    <div class="panel-body tight" style="display:flex;gap:0.7rem;align-items:flex-start;font-size:0.78rem;">
+      {{ icon('shield', 18) }}
+      <span><strong>Approval before sensitive work:</strong> writes, deletions, restricted commands and system changes are gated. Read-only analysis runs automatically.</span>
+    </div>
+  </div>
+  <div class="panel" style="margin: 0;">
+    <div class="panel-body tight" style="display:flex;gap:0.7rem;align-items:flex-start;font-size:0.78rem;">
+      {{ icon('save', 18) }}
+      <span><strong>Backup-first & reversible:</strong> every modification is backed up; deletions move to a reversible trash journal with a manifest.</span>
+    </div>
+  </div>
+  <div class="panel" style="margin: 0;">
+    <div class="panel-body tight" style="display:flex;gap:0.7rem;align-items:flex-start;font-size:0.78rem;">
+      {{ icon('eye', 18) }}
+      <span><strong>No downloaded-code execution:</strong> web content and documents are untrusted data. Only allowlisted <code>unittest</code>/<code>py_compile</code> commands can run, and only with approval.</span>
+    </div>
+  </div>
+  <div class="panel" style="margin: 0;">
+    <div class="panel-body tight" style="display:flex;gap:0.7rem;align-items:flex-start;font-size:0.78rem;">
+      {{ icon('stop', 18) }}
+      <span><strong>Stop & revoke:</strong> stop between steps, revoke pending approvals, roll back applied changes, and resume after recoverable failures.</span>
+    </div>
+  </div>
+</section>
+
+<section class="grid grid-asymmetric" style="margin-top: 1rem;">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('ghost', 16) }}
+        <h2 class="panel-title">Create a supervised workflow</h2>
+      </div>
+      <span class="tag tag-ok">INTERPRET → PLAN → APPROVAL</span>
+    </div>
+    <div class="panel-body">
+      <form id="gaTaskForm" autocomplete="off">
+        <label class="ga-field">
+          <span>Task request</span>
+          <textarea id="gaRequest" rows="4" placeholder="Review core/engine.py for failure risks and propose a fix. Or: research X and summarize the verified sources."></textarea>
+        </label>
+
+        <div class="ga-grid-2">
+          <label class="ga-field">
+            <span>Project files (comma-separated)</span>
+            <input class="input" id="gaFiles" placeholder="core/engine.py, tests/test_engine.py">
+          </label>
+          <label class="ga-field">
+            <span>Web research query</span>
+            <input class="input" id="gaQuery" placeholder="e.g. Python agent approval gate best practices">
+          </label>
+        </div>
+
+        <div class="ga-grid-2">
+          <label class="ga-field">
+            <span>Document path (inside project)</span>
+            <input class="input" id="gaDocument" placeholder="docs/report.pdf">
+          </label>
+          <label class="ga-field">
+            <span>… or upload a document</span>
+            <input class="input" type="file" id="gaDocumentFile">
+          </label>
+        </div>
+
+        <label class="ga-field" style="margin-top:0.8rem;">
+          <span>Planned edits (JSON, optional)</span>
+          <textarea id="gaEdits" rows="4" placeholder='[{"path":"ghost_demo.txt","operation":"create","content":"hello from ghost"}]'></textarea>
+        </label>
+
+        <label class="ga-check">
+          <input type="checkbox" id="gaRunTests">
+          <span>Run restricted verification (<code>unittest discover</code> or <code>py_compile</code>) after approved changes. This requires a second approval.</span>
+        </label>
+
+        <div class="ga-actions">
+          <button type="button" class="btn btn-primary" id="gaCreate">{{ icon('plus', 14) }} Create workflow</button>
+          <button type="button" class="btn" id="gaCreateExecute">{{ icon('bolt', 14) }} Create & start</button>
+        </div>
+        <p class="ga-hint">
+          Reads/analysis run automatically. Creations/modifications/deletions need approval; every modification is backed up and
+          deletions are trashed. Revoke/rollback/stop are always available. Downloaded code is never executed.
+        </p>
+      </form>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('activity', 16) }}
+        <h2 class="panel-title">Workflows</h2>
+      </div>
+      <div class="ga-toolbar" style="padding:0;border:0;">
+        <div class="ga-chip-row">
+          <button class="chip js-ga-filter active" data-status="">All</button>
+          <button class="chip js-ga-filter" data-status="running">Running</button>
+          <button class="chip js-ga-filter" data-status="waiting_approval">Approvals</button>
+          <button class="chip js-ga-filter" data-status="completed">Completed</button>
+          <button class="chip js-ga-filter" data-status="failed">Failed</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Workflow</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="gaWorkflowBody"></tbody>
+        </table>
+      </div>
+      <div id="gaEmpty" class="ga-empty">No workflows yet. Create one above or approve a pending workflow.</div>
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="gaDetailPanel" style="margin-top: 1rem;">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('ghost', 16) }}
+      <h2 class="panel-title">Workflow detail</h2>
+    </div>
+    <span class="panel-meta" id="gaDetailCount">Select a workflow to inspect its plan, approvals, changes and audit trail.</span>
+  </div>
+
+  <div id="gaDetailEmpty" class="ga-empty">
+    Select a workflow from the list. Executing starts a cooperative background run; approval gates pause the run until you decide.
+  </div>
+
+  <div id="gaDetailContent" hidden>
+    <div class="ga-detail-head">
+      <div style="min-width: 280px; flex: 1 1 420px;">
+        <div class="ga-detail-title" id="gaDetailTitle">—</div>
+        <div class="ga-detail-meta" id="gaDetailMeta"></div>
+      </div>
+      <div class="ga-actions" id="gaDetailActions"></div>
+    </div>
+    <div class="ga-detail-body">
+      <div class="ga-detail-meta" id="gaDetailStats" style="gap:1rem;"></div>
+
+      <div class="ga-grid-2">
+        <div class="ga-section">
+          <h3>Execution plan & step timeline</h3>
+          <div id="gaSteps" class="ga-steps"></div>
+        </div>
+        <div class="ga-section">
+          <h3>Approvals & decisions</h3>
+          <div id="gaApprovals" class="ga-approvals"></div>
+        </div>
+      </div>
+
+      <div class="ga-section">
+        <h3>File changes, backups & trash journal</h3>
+        <div id="gaChanges" class="ga-changes"></div>
+      </div>
+
+      <div class="ga-section">
+        <h3>Final report</h3>
+        <pre class="ga-report" id="gaReport">No final report yet.</pre>
+      </div>
+
+      <div class="ga-section">
+        <h3>Audit events</h3>
+        <div id="gaEvents" class="ga-events"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

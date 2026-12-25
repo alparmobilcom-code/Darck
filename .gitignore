@@ -1,0 +1,13 @@
+
+__pycache__/
+*.pyc
+
+
+data/*.db
+
+data/backups/
+
+data/ghost_agent/
+
+data/oracle_engine/
+

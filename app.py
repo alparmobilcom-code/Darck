@@ -179,6 +179,26 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             chat_status=chat.status() if chat is not None else None,
         )
 
+    @app.route("/ghost-agent")
+    def ghost_agent_page():
+        ghost = engine.ghost_agent
+        return render_template(
+            "ghost_agent.html",
+            active_page="ghost_agent",
+            page_title="GHOST AGENT",
+            ghost_status=ghost.status() if ghost is not None else None,
+        )
+
+    @app.route("/simulation-engine")
+    def simulation_engine_page():
+        sim = engine.simulation_engine
+        return render_template(
+            "simulation_engine.html",
+            active_page="simulation_engine",
+            page_title="SIMULATION ENGINE",
+            sim_status=sim.status() if sim is not None else None,
+        )
+
     @app.route("/system-logs")
     def system_logs():
         return render_template(
@@ -267,6 +287,541 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
     @app.route("/api/engine/config", methods=["GET"])
     def api_engine_config():
         return jsonify(engine.config.to_public_dict())
+
+    # ------------------------------------------------------------------
+    # Phase 12 Oracle Engine cognitive decision-support APIs
+    # ------------------------------------------------------------------
+    def _require_oracle():
+        oracle = engine.oracle_engine
+        if oracle is None:
+            return None, (jsonify({"ok": False, "error": "Oracle Engine module is currently inactive."}), 503)
+        return oracle, None
+
+    def _oracle_int(name: str, default: int, minimum: int = 1, maximum: int = 500) -> int:
+        try:
+            value = int(request.args.get(name, default))
+        except (TypeError, ValueError):
+            value = default
+        return max(minimum, min(value, maximum))
+
+    @app.route("/api/oracle/status", methods=["GET"])
+    def api_oracle_status():
+        oracle, err = _require_oracle()
+        if err:
+            return err
+        return jsonify(oracle.status())
+
+    @app.route("/api/oracle/analyze", methods=["POST"])
+    def api_oracle_analyze():
+        oracle, err = _require_oracle()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        query = str(body.get("query") or body.get("request") or "")
+        max_attempts = body.get("max_attempts")
+        try:
+            max_attempts = int(max_attempts) if max_attempts not in (None, "") else None
+        except (TypeError, ValueError):
+            max_attempts = None
+        include_context = bool(body.get("include_context", True))
+        actor = str(body.get("actor") or "user")
+        try:
+            result = oracle.analyze(
+                query,
+                max_attempts=max_attempts,
+                include_context=include_context,
+                actor=actor,
+            )
+        except Exception as exc:
+            return jsonify({"ok": False, "status": "error", "message_hu": "Belső elemzési hiba."}), 500
+        status_code = 200 if result.get("ok") else (409 if result.get("error") == "no_attempts_left" else 400)
+        return jsonify(result), status_code
+
+    @app.route("/api/oracle/decisions", methods=["GET"])
+    def api_oracle_decisions():
+        oracle, err = _require_oracle()
+        if err:
+            return err
+        limit = _oracle_int("limit", 50, 1, 500)
+        return jsonify(oracle.decisions(limit))
+
+    @app.route("/api/oracle/decisions/<decision_id>", methods=["GET"])
+    def api_oracle_decision(decision_id: str):
+        oracle, err = _require_oracle()
+        if err:
+            return err
+        result = oracle.get_decision(decision_id)
+        return jsonify(result), (200 if result.get("ok") else 404)
+
+    @app.route("/api/oracle/decisions/<decision_id>/retry", methods=["POST"])
+    def api_oracle_decision_retry(decision_id: str):
+        oracle, err = _require_oracle()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        include_context = bool(body.get("include_context", True))
+        actor = str(body.get("actor") or "user")
+        result = oracle.retry_decision(decision_id, include_context=include_context, actor=actor)
+        if not result.get("ok"):
+            status_code = 404 if result.get("error") == "not_found" else 409
+            return jsonify(result), status_code
+        return jsonify(result), 200
+
+    # ------------------------------------------------------------------
+    # Phase 13 Ghost Agent supervised workflow APIs
+    # ------------------------------------------------------------------
+    def _require_ghost():
+        ghost = engine.ghost_agent
+        if ghost is None:
+            return None, (jsonify({"ok": False, "error": "Ghost Agent module is currently inactive."}), 503)
+        return ghost, None
+
+    def _ghost_json_value(name: str, default=None):
+        if request.is_json:
+            body = request.get_json(silent=True) or {}
+            return body.get(name, default)
+        return request.form.get(name, default)
+
+    def _ghost_parse_edits(value) -> List[Dict[str, Any]]:
+        if value is None or value == "":
+            return []
+        if isinstance(value, dict):
+            return [value]
+        if isinstance(value, list):
+            return value
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid edits JSON: {exc}") from exc
+            return _ghost_parse_edits(parsed)
+        raise ValueError("edits must be a JSON array of objects.")
+
+    def _ghost_response(result: Dict[str, Any], not_found: bool = False) -> tuple:
+        if result.get("ok"):
+            return jsonify(result), 200
+        message = str(result.get("error") or "Request failed.")
+        lowered = message.lower()
+        if not_found or "not found" in lowered:
+            code = 404
+        elif any(token in lowered for token in ("waiting for approval", "already running", "blocked", "cannot be")):
+            code = 409
+        else:
+            code = 400
+        return jsonify(result), code
+
+    @app.route("/api/ghost/status", methods=["GET"])
+    def api_ghost_status():
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        return jsonify(ghost.status())
+
+    @app.route("/api/ghost/tasks", methods=["POST"])
+    @app.route("/api/ghost/workflows", methods=["POST"])
+    def api_ghost_create_task():
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        try:
+            files_value = _ghost_json_value("files", None)
+            if files_value is None and not request.is_json:
+                files_value = request.form.get("files")
+            if isinstance(files_value, str):
+                files = [part.strip() for part in files_value.split(",") if part.strip()]
+            elif isinstance(files_value, list):
+                files = [str(item) for item in files_value]
+            else:
+                files = []
+
+            edits = _ghost_parse_edits(_ghost_json_value("edits", None))
+            document_file = request.files.get("document") if not request.is_json else None
+            document_bytes = None
+            document_name = None
+            if document_file and document_file.filename:
+                document_name = document_file.filename
+                document_bytes = document_file.read(ghost.config.max_file_bytes + 1)
+                if len(document_bytes) > ghost.config.max_file_bytes:
+                    return jsonify({"ok": False, "error": "Document exceeds max_file_bytes."}), 400
+
+            document_path = _ghost_json_value("document_path", None) or None
+            if document_path is None and not request.is_json:
+                document_path = request.form.get("document_path") or None
+
+            result = ghost.create_task(
+                request=str(_ghost_json_value("request", "") or ""),
+                files=files,
+                query=_ghost_json_value("query", None) or None,
+                document_path=str(document_path) if document_path else None,
+                document_name=document_name,
+                document_bytes=document_bytes,
+                edits=edits,
+                run_tests=bool(_ghost_json_value("run_tests", False)),
+                actor=str(_ghost_json_value("actor", "user") or "user"),
+                options=_ghost_json_value("options", None) if isinstance(_ghost_json_value("options", None), dict) else None,
+                auto_execute=bool(_ghost_json_value("auto_execute", False)),
+            )
+            return jsonify(result), 201
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        except Exception as exc:
+            engine.logger.error("ghost_agent", "Create task failed", error=exc)
+            return jsonify({"ok": False, "error": f"Internal error: {exc}"}), 500
+
+    @app.route("/api/ghost/workflows", methods=["GET"])
+    def api_ghost_list_workflows():
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        try:
+            limit = int(request.args.get("limit", 50))
+        except ValueError:
+            limit = 50
+        status = request.args.get("status") or None
+        return jsonify({"ok": True, "items": ghost.list_workflows(limit=limit, status=status)})
+
+    @app.route("/api/ghost/workflows/<workflow_id>", methods=["GET"])
+    def api_ghost_get_workflow(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        workflow = ghost.get_workflow(workflow_id)
+        if workflow is None:
+            return jsonify({"ok": False, "error": "Workflow not found.", "workflow_id": workflow_id}), 404
+        return jsonify(workflow)
+
+    @app.route("/api/ghost/workflows/<workflow_id>/execute", methods=["POST"])
+    def api_ghost_execute(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.start_execution(
+            workflow_id,
+            actor=str(body.get("actor") or "user"),
+            resume=bool(body.get("resume", False)),
+        )
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/workflows/<workflow_id>/resume", methods=["POST"])
+    def api_ghost_resume(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.resume_workflow(workflow_id, actor=str(body.get("actor") or "user"))
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/workflows/<workflow_id>/stop", methods=["POST"])
+    def api_ghost_stop(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.stop_workflow(workflow_id, actor=str(body.get("actor") or "user"))
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/workflows/<workflow_id>/revoke", methods=["POST"])
+    def api_ghost_revoke(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.revoke_workflow(
+            workflow_id,
+            actor=str(body.get("actor") or "user"),
+            reason=str(body.get("reason") or "Revoked by user."),
+            rollback_applied=bool(body.get("rollback_applied", False)),
+        )
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/workflows/<workflow_id>/rollback", methods=["POST"])
+    def api_ghost_rollback(workflow_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.rollback_workflow(
+            workflow_id,
+            actor=str(body.get("actor") or "user"),
+            reason=str(body.get("reason") or "Rollback requested by user."),
+        )
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/approvals", methods=["GET"])
+    def api_ghost_list_approvals():
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        status = request.args.get("status") or None
+        try:
+            limit = int(request.args.get("limit", 100))
+        except ValueError:
+            limit = 100
+        return jsonify({"ok": True, "items": ghost.list_approvals(status=status, limit=limit)})
+
+    @app.route("/api/ghost/approvals/<approval_id>/approve", methods=["POST"])
+    def api_ghost_approve(approval_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.approve_approval(
+            approval_id,
+            actor=str(body.get("actor") or "user"),
+            comment=str(body.get("comment") or ""),
+        )
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/approvals/<approval_id>/reject", methods=["POST"])
+    def api_ghost_reject(approval_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.reject_approval(
+            approval_id,
+            actor=str(body.get("actor") or "user"),
+            reason=str(body.get("reason") or "Rejected by user."),
+        )
+        return _ghost_response(result)
+
+    @app.route("/api/ghost/approvals/<approval_id>/revoke", methods=["POST"])
+    def api_ghost_revoke_approval(approval_id: str):
+        ghost, err = _require_ghost()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = ghost.revoke_approval(
+            approval_id,
+            actor=str(body.get("actor") or "user"),
+            reason=str(body.get("reason") or "Revoked by user."),
+        )
+        return _ghost_response(result)
+
+    # ------------------------------------------------------------------
+    # Phase 14 Real Simulation Engine APIs
+    # ------------------------------------------------------------------
+
+    def _require_simulation():
+        sim = engine.simulation_engine
+        if sim is None:
+            return None, (jsonify({"ok": False, "error": "Simulation Engine module is currently inactive."}), 503)
+        return sim, None
+
+    @app.route("/api/simulation/status", methods=["GET"])
+    def api_simulation_status():
+        sim, err = _require_simulation()
+        if err:
+            return err
+        return jsonify(sim.status())
+
+    @app.route("/api/simulation/scenarios", methods=["GET", "POST"])
+    def api_simulation_scenarios():
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            status = request.args.get("status") or None
+            try:
+                limit = int(request.args.get("limit", "100"))
+            except ValueError:
+                limit = 100
+            items = sim.list_scenarios(status=status)
+            return jsonify({"ok": True, "items": items[:limit], "count": len(items)})
+        body = request.get_json(silent=True) or {}
+        try:
+            result = sim.create_scenario(
+                name=str(body.get("name", "")),
+                description=str(body.get("description", "")),
+                conditions=body.get("conditions") if isinstance(body.get("conditions"), dict) else {},
+                variables=body.get("variables") if isinstance(body.get("variables"), dict) else {},
+                actor=str(body.get("actor") or "operator"),
+            )
+        except (ValueError, TypeError) as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify(result), (201 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/scenarios/<sid>", methods=["GET", "PATCH", "DELETE"])
+    def api_simulation_scenario_detail(sid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            result = sim.get_scenario(sid)
+            if result is None:
+                return jsonify({"ok": False, "error": "Scenario not found."}), 404
+            return jsonify({"ok": True, "scenario": result})
+        if request.method == "DELETE":
+            actor = (request.get_json(silent=True) or {}).get("actor", "operator")
+            result = sim.delete_scenario(sid, actor=str(actor))
+            return jsonify(result), (200 if result.get("ok") else 404)
+        body = request.get_json(silent=True) or {}
+        try:
+            result = sim.update_scenario(
+                sid,
+                name=body.get("name"),
+                description=body.get("description"),
+                conditions=body.get("conditions") if isinstance(body.get("conditions"), dict) else None,
+                variables=body.get("variables") if isinstance(body.get("variables"), dict) else None,
+                actor=str(body.get("actor") or "operator"),
+            )
+        except (ValueError, TypeError) as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify(result), (200 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/scenarios/<sid>/outcomes", methods=["GET", "POST"])
+    def api_simulation_outcomes(sid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            predicted = request.args.get("predicted")
+            measured = request.args.get("measured")
+            pred = None if predicted is None else predicted.lower() in ("1", "true", "yes")
+            meas = None if measured is None else measured.lower() in ("1", "true", "yes")
+            items = sim.list_outcomes(sid, predicted=pred, measured=meas)
+            return jsonify({"ok": True, "scenario_id": sid, "items": items, "count": len(items)})
+        body = request.get_json(silent=True) or {}
+        try:
+            result = sim.add_outcome(
+                scenario_id=sid,
+                label=str(body.get("label", "")),
+                probability=float(body.get("probability", 0.5)),
+                impact=float(body.get("impact", 0.5)),
+                risk=float(body.get("risk", 0.5)),
+                predicted=bool(body.get("predicted", True)),
+                actor=str(body.get("actor") or "operator"),
+            )
+        except (ValueError, TypeError) as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        return jsonify(result), (201 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/outcomes/<oid>/measure", methods=["POST"])
+    def api_simulation_outcome_measure(oid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        try:
+            value = float(body.get("value"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "A numeric 'value' is required."}), 400
+        result = sim.record_measurement(oid, value, actor=str(body.get("actor") or "operator"))
+        return jsonify(result), (200 if result.get("ok") else 404)
+
+    @app.route("/api/simulation/outcomes/<oid>", methods=["DELETE"])
+    def api_simulation_outcome_delete(oid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        actor = (request.get_json(silent=True) or {}).get("actor", "operator")
+        result = sim.delete_outcome(oid, actor=str(actor))
+        return jsonify(result), (200 if result.get("ok") else 404)
+
+    @app.route("/api/simulation/scenarios/<sid>/compare", methods=["GET"])
+    def api_simulation_compare(sid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        return jsonify(sim.compare_outcomes(sid))
+
+    @app.route("/api/simulation/scenarios/<sid>/risk", methods=["GET"])
+    def api_simulation_risk(sid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        return jsonify(sim.analyze_risk(sid))
+
+    @app.route("/api/simulation/runs", methods=["GET", "POST"])
+    def api_simulation_runs():
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            scenario_id = request.args.get("scenario_id") or None
+            status = request.args.get("status") or None
+            items = sim.history(scenario_id=scenario_id, status=status)
+            return jsonify({"ok": True, "items": items, "count": len(items)})
+        body = request.get_json(silent=True) or {}
+        result = sim.start_run(
+            scenario_id=str(body.get("scenario_id", "")),
+            actor=str(body.get("actor") or "operator"),
+        )
+        return jsonify(result), (201 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/runs/<rid>", methods=["GET", "POST"])
+    def api_simulation_run_detail(rid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            result = sim.get_run(rid)
+            if result is None:
+                return jsonify({"ok": False, "error": "Run not found."}), 404
+            return jsonify({"ok": True, "run": result})
+        body = request.get_json(silent=True) or {}
+        action = str(body.get("action", "")).strip().lower()
+        actor = str(body.get("actor") or "operator")
+        if action == "pause":
+            result = sim.pause_run(rid, actor=actor)
+        elif action == "stop":
+            result = sim.stop_run(rid, actor=actor)
+        elif action == "complete":
+            result = sim.complete_run(rid, actor=actor)
+        else:
+            return jsonify({"ok": False, "error": "action must be one of: pause, stop, complete."}), 400
+        return jsonify(result), (200 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/reports", methods=["GET", "POST"])
+    def api_simulation_reports():
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            scenario_id = request.args.get("scenario_id") or None
+            report_type = request.args.get("report_type") or None
+            try:
+                limit = int(request.args.get("limit", "50"))
+            except ValueError:
+                limit = 50
+            items = sim.list_reports(scenario_id=scenario_id, report_type=report_type, limit=limit)
+            return jsonify({"ok": True, "items": items, "count": len(items)})
+        body = request.get_json(silent=True) or {}
+        result = sim.generate_report(
+            scenario_id=str(body.get("scenario_id", "")),
+            title=str(body.get("title", "")),
+            report_type=str(body.get("report_type", "scenario")),
+            actor=str(body.get("actor") or "operator"),
+        )
+        return jsonify(result), (201 if result.get("ok") else 400)
+
+    @app.route("/api/simulation/reports/<rid>", methods=["GET", "DELETE"])
+    def api_simulation_report_detail(rid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        if request.method == "GET":
+            result = sim.get_report(rid)
+            if result is None:
+                return jsonify({"ok": False, "error": "Report not found."}), 404
+            return jsonify({"ok": True, "report": result})
+        actor = (request.get_json(silent=True) or {}).get("actor", "operator")
+        result = sim.delete_report(rid, actor=str(actor))
+        return jsonify(result), (200 if result.get("ok") else 404)
+
+    @app.route("/api/simulation/scenarios/<sid>/oracle", methods=["POST"])
+    def api_simulation_oracle(sid: str):
+        sim, err = _require_simulation()
+        if err:
+            return err
+        body = request.get_json(silent=True) or {}
+        result = sim.oracle_consult(
+            sid,
+            question=str(body.get("question", "")),
+            actor=str(body.get("actor") or "operator"),
+        )
+        return jsonify(result), (200 if result.get("ok") else 400)
 
     # ------------------------------------------------------------------
     # Phase 03 Real Web Hunter JSON APIs

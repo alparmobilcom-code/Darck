@@ -253,6 +253,7 @@ class AscensionChatService:
             },
             "security": {
                 "api_keys": "backend_environment_only",
+                "api_keys_in_browser": False,
                 "credentials_in_browser": False,
                 "uploads_executed": False,
                 "upload_extensions_allowlisted": True,

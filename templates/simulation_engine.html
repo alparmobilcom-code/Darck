@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set sim = sim_status or {} %}
+{% set sim_stats = sim.stats or {} %}
+
+{% block content %}
+{% call page_header(
+  "DARCK Ascension Simulation · Phase 14",
+  "Simulation Engine",
+  "Model scenarios, plans and potential outcomes. Hypothetical projections only — no external operations are executed. Measured results are kept strictly separate from predicted data."
+) %}{% endcall %}
+
+<section class="sim-policy-note" role="note" aria-label="Simulation safety policy">
+  <span><strong>Hypothetical only:</strong> simulations never execute real external operations. All projected outcomes are <strong>predicted</strong>; <strong>measured</strong> values are empirical records kept strictly separate.</span>
+  <span class="tag tag-ok">NO EXTERNAL OPERATIONS</span>
+  <span class="tag tag-info">ORACLE INTEGRATED</span>
+</section>
+
+<section class="grid grid-4">
+  {{ stat_card("Scenarios", sim_stats.scenarios or 0, "total", "draft · running · paused · stopped · completed", "layers", "LIVE", "tag-ok") }}
+  {{ stat_card("Outcomes", sim_stats.outcomes or 0, "projections", (sim_stats.predicted_outcomes or 0)|string ~ " predicted · " ~ (sim_stats.measured_outcomes or 0)|string ~ " measured", "target", "HYPOTHETICAL", "tag-info") }}
+  {{ stat_card("Runs", sim_stats.runs or 0, "executions", "start · pause · stop · complete", "activity", "SANDBOXED", "tag-ok") }}
+  {{ stat_card("Reports", sim_stats.reports or 0, "generated", "scenario · comparison · risk", "document", "READY", "tag-info") }}
+</section>
+
+<section class="panel" id="simScenarioPanel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">SCENARIO WORKSPACE</div>
+      <h2 class="panel-title" style="margin:0;">Create &amp; Manage Scenarios</h2>
+    </div>
+    <button type="button" class="btn btn-sm btn-primary" id="simRefreshScenariosBtn">{{ icon('refresh', 14) }} Refresh</button>
+  </div>
+  <div class="panel-body flush">
+    <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:0.75rem;">
+      <form id="simCreateScenarioForm" style="display:flex; gap:0.4rem; flex:1; min-width:260px;" novalidate>
+        <input type="text" class="input" id="simScenarioName" placeholder="Scenario name (required)" required style="flex:1;">
+        <input type="text" class="input" id="simScenarioDesc" placeholder="Description" style="flex:1;">
+        <button type="submit" class="btn btn-sm btn-primary">{{ icon('plus', 14) }} Create</button>
+      </form>
+      <input type="text" class="input" id="simScenarioFilter" placeholder="Filter scenarios…" style="width:200px;">
+      <select class="select" id="simScenarioStatusFilter" style="width:auto;">
+        <option value="">All statuses</option>
+        <option value="draft">Draft</option>
+        <option value="running">Running</option>
+        <option value="paused">Paused</option>
+        <option value="stopped">Stopped</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+    <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Description</th><th>Status</th><th>Conditions</th><th>Variables</th><th>Created</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="simScenariosBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="simScenariosEmpty">No scenarios yet. Create your first scenario above.</div>
+  </div>
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('sim', 16) }}
+        <h2 class="panel-title">Outcomes — Predicted vs Measured</h2>
+      </div>
+      <select class="select" id="simOutcomeScenarioSelect" style="width:auto;" disabled>
+        <option value="">Select a scenario</option>
+      </select>
+    </div>
+    <div class="panel-body flush">
+      <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:0.75rem;">
+        <form id="simAddOutcomeForm" style="display:flex; gap:0.4rem; flex:1; min-width:300px;" novalidate>
+          <input type="text" class="input" id="simOutcomeLabel" placeholder="Outcome label" required style="flex:1;">
+          <input type="number" class="input" id="simOutcomeProb" placeholder="Probability 0-1" min="0" max="1" step="0.01" value="0.5" style="width:110px;">
+          <input type="number" class="input" id="simOutcomeImpact" placeholder="Impact 0-1" min="0" max="1" step="0.01" value="0.5" style="width:100px;">
+          <input type="number" class="input" id="simOutcomeRisk" placeholder="Risk 0-1" min="0" max="1" step="0.01" value="0.3" style="width:100px;">
+          <label class="checkbox-label" style="margin:0; display:flex; align-items:center; gap:0.35rem; font-size:0.75rem;">
+            <input type="checkbox" id="simOutcomeMeasured"> Measured (empirical)
+          </label>
+          <button type="submit" class="btn btn-sm btn-primary">{{ icon('plus', 14) }} Add</button>
+        </form>
+      </div>
+      <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Label</th><th>Type</th><th>Probability</th><th>Impact</th><th>Risk</th><th>Measured Value</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="simOutcomesBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simOutcomesEmpty">No outcomes for this scenario yet.</div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('activity', 16) }}
+        <h2 class="panel-title">Outcome Comparison</h2>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="simCompareRefreshBtn">Refresh</button>
+    </div>
+    <div class="panel-body flush">
+      <div id="simCompareMeta" class="panel-meta" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.5rem;">Select a scenario to compare outcomes.</div>
+      <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Label</th><th>Score (EV − Risk)</th><th>Type</th><th>Probability</th><th>Impact</th><th>Risk</th></tr>
+          </thead>
+          <tbody id="simCompareBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simCompareEmpty">No outcomes to compare.</div>
+      <p class="panel-meta" style="font-size:0.7rem; color:var(--text-muted); margin-top:0.5rem;"><strong>Best</strong>: <span id="simCompareBest">—</span></p>
+    </div>
+  </article>
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('shield', 16) }}
+        <h2 class="panel-title">Risk Analysis</h2>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="simRiskRefreshBtn">Refresh</button>
+    </div>
+    <div class="panel-body flush">
+      <div id="simRiskMeta" class="panel-meta" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.5rem;">Select a scenario to analyze risk.</div>
+      <div style="display:flex; gap:0.75rem; align-items:flex-end; margin-bottom:0.6rem;">
+        <div style="font-size:1.5rem; font-weight:700; color:var(--accent-300);" id="simRiskAggregate">—</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">Aggregate predicted risk</div>
+      </div>
+      <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>High-Risk Predicted</th><th>Risk</th><th>Probability</th><th>Impact</th></tr></thead>
+          <tbody id="simRiskHighBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simRiskEmpty">No outcomes to analyze.</div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('play', 16) }}
+        <h2 class="panel-title">Run Lifecycle</h2>
+      </div>
+      <select class="select" id="simRunScenarioSelect" style="width:auto;" disabled>
+        <option value="">Select a scenario</option>
+      </select>
+    </div>
+    <div class="panel-body flush">
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-bottom:0.6rem;">
+        <button type="button" class="btn btn-sm btn-primary" id="simStartRunBtn">{{ icon('play', 14) }} Start Run</button>
+        <button type="button" class="btn btn-sm" id="simPauseRunBtn">{{ icon('pause', 14) }} Pause</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="simStopRunBtn">{{ icon('stop', 14) }} Stop</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="simCompleteRunBtn">{{ icon('check', 14) }} Complete</button>
+      </div>
+      <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Run ID</th><th>Scenario</th><th>Status</th><th>Started</th><th>Ended</th></tr></thead>
+          <tbody id="simRunsBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simRunsEmpty">No runs recorded yet.</div>
+    </div>
+  </article>
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('clock', 16) }}
+        <h2 class="panel-title">Simulation History</h2>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="simHistoryRefreshBtn">Refresh</button>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Run ID</th><th>Scenario</th><th>Status</th><th>Started</th><th>Ended</th></tr></thead>
+          <tbody id="simHistoryBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simHistoryEmpty">No simulation history yet.</div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('document', 16) }}
+        <h2 class="panel-title">Reports</h2>
+      </div>
+      <form id="simGenerateReportForm" style="display:flex; gap:0.4rem; align-items:flex-end; flex-wrap:wrap; margin:0;">
+        <input type="text" class="input" id="simReportTitle" placeholder="Report title" required style="flex:1; min-width:170px;">
+        <select class="select" id="simReportType" style="width:auto;">
+          <option value="scenario">Scenario</option>
+          <option value="comparison">Comparison</option>
+          <option value="risk">Risk</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">{{ icon('document', 14) }} Generate</button>
+      </form>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Type</th><th>Generated</th><th>Actions</th></tr></thead>
+          <tbody id="simReportsBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="simReportsEmpty">No reports generated yet.</div>
+    </div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('search', 16) }}
+      <h2 class="panel-title">Oracle Engine Consultation</h2>
+    </div>
+    <span class="tag tag-info">ADVISORY ONLY</span>
+  </div>
+  <div class="panel-body flush">
+    <p class="panel-meta" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.5rem;">Ask the Oracle Engine for decision support on a scenario. Input is advisory; simulation outcomes remain hypothetical.</p>
+    <form id="simOracleForm" style="display:flex; gap:0.4rem; align-items:flex-end; flex-wrap:wrap;" novalidate>
+      <input type="text" class="input" id="simOracleScenario" placeholder="Scenario ID" style="flex:0.5; min-width:160px;">
+      <input type="text" class="input" id="simOracleQuestion" placeholder="Question for the Oracle…" required style="flex:1; min-width:260px;">
+      <button type="submit" class="btn btn-sm btn-primary">{{ icon('search', 14) }} Consult</button>
+    </form>
+    <div id="simOracleResult" style="margin-top:0.6rem; padding:0.6rem; background:var(--panel-bg); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; white-space:pre-wrap; max-height:240px; overflow-y:auto;"></div>
+  </div>
+</section>
+
+<script type="application/json" id="simInitialData">{{ {"status": sim}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/simulation-engine.js') }}" defer></script>
+{% endblock %}

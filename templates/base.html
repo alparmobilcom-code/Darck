@@ -110,6 +110,9 @@
         <a href="{{ url_for('dark_evolution') }}" class="nav-item {% if active_page == 'dark_evolution' %}active{% endif %}" title="DARK EVOLUTION">
           {{ icon('evolution', 18) }}<span class="nav-label">DARK EVOLUTION</span><span class="nav-badge">LIVE</span>
         </a>
+        <a href="{{ url_for('simulation_engine_page') }}" class="nav-item {% if active_page == 'simulation_engine' %}active{% endif %}" title="SIMULATION ENGINE">
+          {{ icon('sim', 18) }}<span class="nav-label">SIMULATION ENGINE</span><span class="nav-badge">PHASE 14</span>
+        </a>
         <a href="{{ url_for('system_logs') }}" class="nav-item {% if active_page == 'system_logs' %}active{% endif %}" title="SYSTEM LOGS">
           {{ icon('logs', 18) }}<span class="nav-label">SYSTEM LOGS</span>
         </a>

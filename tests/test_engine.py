@@ -248,9 +248,21 @@ class TestEngineLifecycleAndRecovery(unittest.TestCase):
             try:
                 self.assertEqual(status["engine"]["state"], EngineState.OPERATIONAL.value)
                 counts = status["modules"]["summary"]
-                self.assertEqual(counts["operational"], 13)
+                self.assertEqual(counts["operational"], 16)
                 self.assertEqual(counts["unavailable"], 0)
                 self.assertEqual(counts["failed"], 0)
+
+                # Phase 12 Oracle Engine is now a real operational intelligence module
+                self.assertEqual(engine.registry.get_module("oracle_engine")["state"], "operational")
+                self.assertIsNotNone(engine.oracle_engine)
+                self.assertEqual(engine.registry.get_module("oracle_engine")["phase"], "12")
+                self.assertEqual(engine.registry.get_module("oracle_engine")["category"], "intelligence")
+                self.assertIsNotNone(engine.oracle_engine)
+                self.assertTrue(engine.oracle_engine.status()["operational"])
+                self.assertTrue(engine.oracle_engine.status()["ok"])
+                self.assertTrue(engine.oracle_engine.status()["limitations"])
+                self.assertTrue(any("generativ" in item.lower() or "automatikus" in item.lower()
+                                    for item in engine.oracle_engine.status()["not_implemented"]))
 
                 # Phase 05 Knowledge Vault, Phase 06 Shadow Memory & Phase 07 Auto Learn are real operational modules
                 self.assertEqual(engine.registry.get_module("knowledge_vault")["state"], "operational")
@@ -277,6 +289,14 @@ class TestEngineLifecycleAndRecovery(unittest.TestCase):
                 self.assertEqual(engine.registry.get_module("ascension_chat")["phase"], "11")
                 self.assertEqual(engine.registry.get_module("ascension_chat")["implemented"], True)
                 self.assertFalse(engine.ascension_chat.status()["security"]["api_keys_in_browser"])
+
+                # Phase 14 DARCK Ascension Simulation Engine is now a real operational simulation module
+                self.assertEqual(engine.registry.get_module("simulation_engine")["state"], "operational")
+                self.assertIsNotNone(engine.simulation_engine)
+                self.assertEqual(engine.registry.get_module("simulation_engine")["phase"], "14")
+                self.assertEqual(engine.registry.get_module("simulation_engine")["implemented"], True)
+                self.assertTrue(engine.simulation_engine.status()["hypothetical_only"])
+                self.assertTrue(engine.simulation_engine.status()["no_external_operations"])
 
                 # Real module stop/start lifecycle
                 self.assertTrue(engine.stop_module("health_monitor")["ok"])
@@ -341,7 +361,8 @@ class TestFlaskIntegration(unittest.TestCase):
                 pages = [
                     "/", "/neural-core", "/web-hunter", "/knowledge-vault",
                     "/shadow-memory", "/auto-learn", "/deep-reader", "/code-intelligence",
-                    "/dark-shield", "/dark-evolution", "/ascension-chat", "/system-logs", "/settings",
+                    "/dark-shield", "/dark-evolution", "/ascension-chat", "/ghost-agent",
+                    "/simulation-engine", "/system-logs", "/settings",
                 ]
                 for p in pages:
                     resp = client.get(p)

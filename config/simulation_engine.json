@@ -1,0 +1,12 @@
+{
+  "db_path": "data/simulation_engine.db",
+  "workspace_dir": "data/simulation_workspace",
+  "backup_dir": "data/backups/simulation_engine",
+  "config_file": "config/simulation_engine.json",
+  "max_scenarios": 5000,
+  "max_outcomes_per_scenario": 200,
+  "max_runs_per_scenario": 500,
+  "max_reports_per_scenario": 200,
+  "max_json_bytes": 65536,
+  "busy_timeout_ms": 5000
+}

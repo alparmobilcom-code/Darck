@@ -142,6 +142,36 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.ascension_chat_module, self.context)
 
+        # Phase 12 — Oracle Engine cognitive analyzer / decision support
+        from oracle_engine.module import OracleEngineModule
+        self.oracle_engine_module = OracleEngineModule(
+            dependencies=lambda: {
+                "registry": self.registry,
+                "vault": self.knowledge_vault,
+                "memory": self.shadow_memory,
+            }
+        )
+        self.registry.register(self.oracle_engine_module, self.context)
+
+        # Phase 13 — Ghost Agent supervised workflow/agent layer
+        from ghost_agent.module import GhostAgentModule
+        self.ghost_agent_module = GhostAgentModule(
+            dependencies=lambda: {
+                "code_intelligence": self.code_intelligence,
+                "web_hunter": self.web_hunter,
+                "deep_reader": self.deep_reader,
+            }
+        )
+        self.registry.register(self.ghost_agent_module, self.context)
+
+        # Phase 14 — DARCK Ascension Simulation Engine
+        from simulation_engine.module import SimulationEngineModule
+        self.simulation_engine_module = SimulationEngineModule(
+            dependencies=lambda: {
+                "oracle": self.oracle_engine,
+            }
+        )
+        self.registry.register(self.simulation_engine_module, self.context)
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -200,6 +230,30 @@ class NeuralCoreEngine:
     def ascension_chat(self):
         """Return active AscensionChatService instance if operational, else None."""
         mod = getattr(self, "ascension_chat_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def oracle_engine(self):
+        """Return active OracleEngineService instance if operational, else None."""
+        mod = getattr(self, "oracle_engine_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def simulation_engine(self):
+        """Return active SimulationEngineService instance if operational, else None."""
+        mod = getattr(self, "simulation_engine_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def ghost_agent(self):
+        """Return active GhostAgentService instance if operational, else None."""
+        mod = getattr(self, "ghost_agent_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def simulation_engine(self):
+        """Return active SimulationEngineService instance if operational, else None."""
+        mod = getattr(self, "simulation_engine_module", None)
         return mod.service if mod is not None else None
 
     def register_module(self, module: BaseModule) -> None:

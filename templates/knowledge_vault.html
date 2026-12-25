@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set kv_stats = vault_status.stats or {} %}
+{% set total_items = kv_stats.total_items or 0 %}
+{% set confirmed_facts = kv_stats.confirmed_facts or 0 %}
+{% set unverified_items = kv_stats.unverified_items or 0 %}
+{% set confirmed_pct = ((confirmed_facts / total_items) * 100)|round|int if total_items else 0 %}
+
+{% block content %}
+{% call page_header(
+  "Persistent Repository · SQLite / FTS5",
+  "Knowledge Vault",
+  "Provenance-bearing knowledge records with full-text search, confidence, verification, relationships & history."
+) %}
+  <button type="button" class="btn btn-sm" id="kvNewBtn">{{ icon('plus', 14) }} New Entry</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="kvExportBtn">Export</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="kvBackupBtn">Backup DB</button>
+{% endcall %}
+
+<div class="kv-policy-note" role="note" aria-label="Epistemic safety policy">
+  <span><strong>Epistemic policy:</strong> every item requires provenance. Unverified or low-confidence items are explicitly labeled and are never presented as confirmed facts.</span>
+  <span class="tag {{ 'tag-ok' if kv_stats.fts_enabled else 'tag-warn' }}">{{ 'FTS5 INDEX ON' if kv_stats.fts_enabled else 'LIKE FALLBACK' }} · SCHEMA v{{ kv_stats.schema_version or 0 }}</span>
+</div>
+
+<section class="grid grid-4">
+  {{ stat_card("Knowledge Items", total_items, "records", "Persisted in SQLite", "vault", "LIVE", "tag-ok") }}
+  {{ stat_card("Confirmed Facts", confirmed_facts, "verified", "Verified & confidence ≥ 0.70", "shield", "VERIFIED", "tag-ok", confirmed_pct) }}
+  {{ stat_card("Unverified", unverified_items, "pending", "Labeled · not asserted as fact", "info", "CAUTION", "tag-warn") }}
+  {{ stat_card("Categories / Sources", (kv_stats.categories_count or 0)|string ~ ' / ' ~ (kv_stats.sources_count or 0)|string, "", (kv_stats.relationships_count or 0)|string ~ " links · " ~ (kv_stats.history_entries or 0)|string ~ " history", "layers", "DB", "tag-info") }}
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="tabs" id="kvCategoryFilter">
+      <button type="button" class="chip active" data-category="all">All</button>
+      {% for c in vault_status.categories or [] %}
+      <button type="button" class="chip" data-category="{{ c.category }}">{{ c.category }} ({{ c.count }})</button>
+      {% endfor %}
+    </div>
+    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+      <select class="select" id="kvStatusFilter" aria-label="Filter by verification status" style="width:auto;">
+        <option value="all">All statuses</option>
+        <option value="verified">Verified</option>
+        <option value="reviewed">Reviewed</option>
+        <option value="unverified">Unverified</option>
+        <option value="contradicted">Contradicted</option>
+        <option value="retracted">Retracted</option>
+      </select>
+      <label class="kv-check" title="Show only verified facts with confidence ≥ 0.70">
+        <input type="checkbox" id="kvOnlyConfirmed"> Confirmed only
+      </label>
+      <div class="segmented" role="group" aria-label="Vault view layout">
+        <button type="button" class="seg-btn active" data-kv-view="grid">Grid</button>
+        <button type="button" class="seg-btn" data-kv-view="table">Table</button>
+      </div>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="kvSearch" placeholder="Full-text search…" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-body" id="kvGridView">
+    <div class="vault-grid" id="kvCards">
+      {% for item in vault_items %}
+      <article class="vault-card kv-card" data-kv-id="{{ item.id }}" data-category="{{ item.category }}">
+        <div class="stat-head">
+          <span class="mono" style="font-size:0.68rem; color:var(--accent-300);">KV-{{ item.id }} · r{{ item.revision }}</span>
+          <span class="tag {{ 'tag-ok' if item.is_confirmed_fact else ('tag-danger' if item.verification_status in ['retracted','contradicted'] else 'tag-warn') }}">{{ item.verification_status|upper }}</span>
+        </div>
+        <div class="cell-primary" style="font-size:0.9rem;">{{ item.title }}</div>
+        <p style="margin:0; font-size:0.78rem; color:var(--text-secondary); flex:1;">{{ item.summary or (item.content[:160] ~ ('…' if item.content|length > 160 else '')) }}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.25rem;">
+          <span class="tag tag-info">{{ item.category }}</span>
+          {% for t in item.tags[:4] %}<span class="tag tag-demo">#{{ t }}</span>{% endfor %}
+        </div>
+        {% if item.verification_warning %}
+        <div class="kv-warning">{{ item.verification_warning }}</div>
+        {% endif %}
+        <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.64rem; color:var(--text-muted); padding-top:0.35rem; border-top:1px solid rgba(138,125,175,0.1);">
+          <span>{{ item.provenance.origin_type }} · {{ item.provenance.origin_ref[:34] }}</span>
+          <span style="color:var(--accent-200);">Inspect →</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel-body flush hidden" id="kvTableView">
+    <div class="table-wrap">
+      <table class="data-table" id="kvTable">
+        <thead>
+          <tr><th>ID</th><th>Title</th><th>Category</th><th>Status</th><th>Confidence</th><th>Provenance</th><th>Action</th></tr>
+        </thead>
+        <tbody id="kvTableBody">
+          {% for item in vault_items %}
+          <tr data-kv-id="{{ item.id }}" data-category="{{ item.category }}">
+            <td class="mono" style="color:var(--accent-300);">KV-{{ item.id }}</td>
+            <td class="cell-primary">{{ item.title }}</td>
+            <td><span class="tag tag-info">{{ item.category }}</span></td>
+            <td><span class="tag {{ 'tag-ok' if item.is_confirmed_fact else ('tag-danger' if item.verification_status in ['retracted','contradicted'] else 'tag-warn') }}">{{ item.verification_status|upper }}</span></td>
+            <td class="mono">{{ '%.2f'|format(item.confidence) }} <span style="color:var(--text-muted);">{{ item.confidence_label }}</span></td>
+            <td class="mono" style="font-size:0.68rem;">{{ item.provenance.origin_type }}:{{ item.provenance.origin_ref[:28] }}</td>
+            <td><button type="button" class="btn btn-sm btn-ghost kv-inspect" data-kv-id="{{ item.id }}">Inspect</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="empty-state hidden" id="kvEmptyState">No knowledge records match the current filters. Create one with “New Entry”.</div>
+</section>
+
+{# Create / Edit Knowledge Modal #}
+<div class="modal-backdrop" id="kvEditorModal" role="dialog" aria-modal="true" aria-label="Knowledge entry editor">
+  <div class="modal-dialog" style="max-width:720px; max-height:90vh; overflow-y:auto;">
+    <div class="drawer-header">
+      <div>
+        <div class="page-eyebrow" id="kvEditorEyebrow">Knowledge Vault</div>
+        <h2 class="panel-title" id="kvEditorTitle">New Knowledge Entry</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" id="kvEditorCloseBtn" aria-label="Close editor">✕</button>
+    </div>
+    <form id="kvEditorForm" class="kv-form">
+      <div class="kv-form-grid">
+        <label class="kv-field kv-span-2">Title <input class="input" name="title" required maxlength="300"></label>
+        <label class="kv-field">Category <input class="input" name="category" value="general" list="kvCategoryHints"></label>
+        <label class="kv-field">Tags (comma-separated) <input class="input" name="tags" placeholder="architecture, sqlite"></label>
+        <label class="kv-field">Confidence (0.00–1.00) <input class="input" type="number" name="confidence" min="0" max="1" step="0.05" value="0.50"></label>
+        <label class="kv-field">Verification status
+          <select class="select" name="verification_status">
+            <option value="unverified" selected>unverified (default)</option>
+            <option value="reviewed">reviewed</option>
+            <option value="verified">verified</option>
+            <option value="contradicted">contradicted</option>
+            <option value="retracted">retracted</option>
+          </select>
+        </label>
+        <label class="kv-field">Verified by <input class="input" name="verified_by" placeholder="required when verified"></label>
+        <label class="kv-field">Verification note <input class="input" name="verification_note" placeholder="evidence / rationale"></label>
+        <label class="kv-field kv-span-2">Summary <input class="input" name="summary" maxlength="2000"></label>
+        <label class="kv-field kv-span-2">Content <textarea class="textarea" name="content" rows="6" required></textarea></label>
+        <label class="kv-field">Provenance type
+          <select class="select" name="origin_type">
+            <option value="manual">manual</option>
+            <option value="document">document</option>
+            <option value="web">web</option>
+            <option value="deep_reader">deep_reader</option>
+            <option value="inference">inference</option>
+            <option value="import">import</option>
+          </select>
+        </label>
+        <label class="kv-field">Provenance reference (required) <input class="input" name="origin_ref" required placeholder="url, file path, doc id, observation id"></label>
+        <label class="kv-field">Origin author <input class="input" name="author" placeholder="who/what produced it"></label>
+        <label class="kv-field">Source URL <input class="input" name="source_url" placeholder="https://…"></label>
+        <label class="kv-field kv-span-2">Source citation / locator <input class="input" name="citation" placeholder="e.g. Section 3, p.12"></label>
+      </div>
+      <datalist id="kvCategoryHints">
+        {% for c in vault_status.categories or [] %}<option value="{{ c.category }}"></option>{% endfor %}
+      </datalist>
+      <p class="kv-hint">Records default to <strong>unverified</strong>. Setting status to “verified” requires a verifier name, and confidence ≥ 0.70 to be treated as a confirmed fact.</p>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn btn-sm btn-ghost" id="kvEditorCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-sm" id="kvEditorSubmitBtn">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="application/json" id="kvInitialData">{{ {"status": vault_status, "items": vault_items}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/knowledge-vault.js') }}" defer></script>
+{% endblock %}

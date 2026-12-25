@@ -1,0 +1,20 @@
+{
+  "api_auth_enabled": false,
+  "default_role": "operator",
+  "rate_limit_enabled": true,
+  "max_requests_per_minute": 120,
+  "path_traversal_protection": true,
+  "upload_validation_enabled": true,
+  "secret_masking_enabled": true,
+  "localhost_only_binding": true,
+  "max_upload_size_bytes": 10485760,
+  "allowed_upload_extensions": [
+    ".txt", ".md", ".json", ".csv", ".pdf", ".py", ".html", ".css", ".js", ".png", ".jpg", ".jpeg"
+  ],
+  "blocked_upload_extensions": [
+    ".exe", ".bat", ".cmd", ".sh", ".ps1", ".vbs", ".dll", ".so", ".dylib", ".com", ".scr"
+  ],
+  "db_path": "data/dark_shield.db",
+  "backup_dir": "data/backups/dark_shield",
+  "config_file": "config/dark_shield.json"
+}

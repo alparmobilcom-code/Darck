@@ -1,0 +1,26 @@
+{
+  "user_agent": "DarckNeuralCore-WebHunter/0.3 (+public-source-discovery; respects robots.txt)",
+  "active_provider": "wikipedia",
+  "enabled_providers": [
+    "wikipedia",
+    "duckduckgo_instant"
+  ],
+  "provider_endpoints": {
+    "wikipedia": "https://en.wikipedia.org/w/api.php",
+    "duckduckgo_instant": "https://api.duckduckgo.com/",
+    "searxng": "",
+    "custom_json": ""
+  },
+  "request_timeout_s": 8.0,
+  "max_retries": 2,
+  "retry_backoff_s": 0.4,
+  "min_domain_interval_s": 1.5,
+  "max_response_bytes": 524288,
+  "max_redirects": 3,
+  "max_results_per_query": 8,
+  "respect_robots_txt": true,
+  "verify_sources": true,
+  "allowed_domains": [],
+  "blocked_domains": [],
+  "db_path": "data/web_hunter.db"
+}

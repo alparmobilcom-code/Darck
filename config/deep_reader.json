@@ -1,0 +1,13 @@
+{
+  "max_file_bytes": 5242880,
+  "max_extracted_chars": 120000,
+  "max_pdf_pages": 80,
+  "max_docx_uncompressed_bytes": 15728640,
+  "max_docx_entries": 200,
+  "max_csv_rows": 1500,
+  "ai_provider": "auto",
+  "ai_model": "",
+  "ai_timeout_s": 20.0,
+  "max_summary_input_chars": 8000,
+  "vault_db_path": "data/knowledge_vault.db"
+}

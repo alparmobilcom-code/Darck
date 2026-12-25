@@ -1,0 +1,211 @@
+/* ==========================================================================
+   DARCK NEURAL CORE — Design System Tokens (Phase 01 UI)
+   Black, graphite, and deep violet cyberpunk aesthetic
+   Optimized for clarity and low-RAM rendering (4 GB target)
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --bg-void: #060609;
+  --bg-canvas: #09090f;
+  --bg-shell: #0c0c14;
+  --bg-sidebar: #0a0a11;
+  --bg-surface: rgba(18, 18, 28, 0.82);
+  --bg-surface-solid: #12121c;
+  --bg-surface-elevated: rgba(24, 24, 38, 0.88);
+  --bg-surface-hover: rgba(34, 31, 52, 0.72);
+  --bg-input: rgba(10, 10, 17, 0.9);
+  --bg-terminal: #07070c;
+
+  /* Graphite & Violet Hairline Borders */
+  --border-subtle: rgba(138, 125, 175, 0.13);
+  --border-default: rgba(154, 134, 212, 0.22);
+  --border-strong: rgba(168, 120, 255, 0.42);
+  --border-accent: rgba(168, 85, 247, 0.58);
+  --highlight-top: rgba(255, 255, 255, 0.055);
+
+  /* Brand Accent Palette (Deep Violet) */
+  --accent-50: #f3e8ff;
+  --accent-100: #e9d5ff;
+  --accent-200: #d8b4fe;
+  --accent-300: #c084fc;
+  --accent-400: #a855f7;
+  --accent-500: #8b3dff;
+  --accent-600: #722ed1;
+  --accent-700: #5521b5;
+  --accent-900: #231144;
+  --accent-glow: rgba(139, 61, 255, 0.24);
+  --accent-glow-soft: rgba(139, 61, 255, 0.11);
+  --accent-line: rgba(168, 85, 247, 0.65);
+
+  /* Secondary Accent (Muted Orchid / Cool Slate-Cyan for subtle data contrast) */
+  --secondary-400: #818cf8;
+  --secondary-soft: rgba(129, 140, 248, 0.14);
+  --cyan-muted: #5eead4;
+  --cyan-soft: rgba(94, 234, 212, 0.1);
+
+  /* Semantic Status Colors (restrained saturation) */
+  --status-ok: #34d399;
+  --status-ok-bg: rgba(52, 211, 153, 0.1);
+  --status-ok-border: rgba(52, 211, 153, 0.28);
+
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(251, 191, 36, 0.1);
+  --status-warn-border: rgba(251, 191, 36, 0.28);
+
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.1);
+  --status-danger-border: rgba(248, 113, 113, 0.28);
+
+  --status-info: #a78bfa;
+  --status-info-bg: rgba(167, 139, 250, 0.12);
+  --status-info-border: rgba(167, 139, 250, 0.3);
+
+  --status-demo: #c084fc;
+  --status-demo-bg: rgba(139, 61, 255, 0.12);
+  --status-demo-border: rgba(168, 85, 247, 0.32);
+
+  /* Typography */
+  --font-display: "Rajdhani", "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Space Grotesk", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", ui-monospace, monospace;
+
+  --text-primary: #eeeaf7;
+  --text-secondary: #a8a2bc;
+  --text-muted: #706a86;
+  --text-faint: #4c475f;
+  --text-inverse: #09090f;
+
+  --text-xs: 0.72rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.96rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.8rem;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 62px;
+  --mobile-nav-height: 60px;
+
+  /* Shadows & Subtle Glass (kept modest for 4 GB RAM GPUs) */
+  --glass-blur: 8px;
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--highlight-top);
+  --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px var(--border-default);
+  --shadow-glow: 0 0 22px var(--accent-glow-soft);
+
+  /* Motion */
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
+  --dur-slow: 360ms;
+
+  /* Terminal */
+  --terminal-font-size: 12.5px;
+
+  /* Z-index Layers */
+  --z-base: 1;
+  --z-topbar: 40;
+  --z-sidebar: 60;
+  --z-backdrop: 55;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+}
+
+/* Optional Theme Variants (switched cleanly via Settings / core.js) */
+[data-theme="obsidian"] {
+  --bg-void: #030305;
+  --bg-canvas: #050508;
+  --bg-shell: #07070c;
+  --bg-sidebar: #06060a;
+  --bg-surface: rgba(12, 12, 19, 0.9);
+  --bg-surface-solid: #0c0c13;
+  --bg-surface-elevated: rgba(18, 18, 28, 0.94);
+  --accent-400: #9f67ff;
+  --accent-500: #7c3aed;
+  --accent-glow: rgba(124, 58, 237, 0.18);
+  --border-subtle: rgba(140, 120, 190, 0.1);
+}
+
+[data-theme="indigo-violet"] {
+  --accent-300: #a5b4fc;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-glow: rgba(99, 102, 241, 0.22);
+  --accent-glow-soft: rgba(99, 102, 241, 0.11);
+  --accent-line: rgba(129, 140, 248, 0.65);
+  --border-strong: rgba(129, 140, 248, 0.42);
+  --border-accent: rgba(129, 140, 248, 0.56);
+  --status-demo: #a5b4fc;
+  --status-demo-bg: rgba(99, 102, 241, 0.12);
+  --status-demo-border: rgba(129, 140, 248, 0.34);
+}
+
+/* Low-Power / 4 GB RAM Performance Mode */
+[data-perf="low"] {
+  --glass-blur: 0px;
+  --shadow-panel: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--highlight-top);
+  --shadow-glow: none;
+  --bg-surface: #11111b;
+  --bg-surface-elevated: #171725;
+}
+
+[data-perf="low"] .panel,
+[data-perf="low"] .topbar,
+[data-perf="low"] .sidebar,
+[data-perf="low"] .modal-dialog,
+[data-perf="low"] .drawer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-perf="low"] *,
+[data-perf="low"] *::before,
+[data-perf="low"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.08s !important;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Hide Demo Banners (optional user toggle in Settings) */
+[data-show-demo-banner="false"] .demo-banner {
+  display: none !important;
+}

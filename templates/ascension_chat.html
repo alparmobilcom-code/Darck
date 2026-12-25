@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}ASCENSION CHAT — DARCK NEURAL CORE{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ascension-chat.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set operational = chat_status and chat_status.operational %}
+<div class="ac-page" id="acApp" data-operational="{{ 'true' if operational else 'false' }}">
+
+  {% if not operational %}
+  <div class="ac-offline-banner" role="alert">
+    {{ icon('info', 16) }}
+    <span>Az <strong>Ascension Chat</strong> modul jelenleg nem aktív (a központi motor indítása szükséges). A felület csak olvasható állapotban van.</span>
+  </div>
+  {% endif %}
+
+  <div class="ac-workspace" id="acWorkspace">
+
+    {# ============================== LEFT: HISTORY ============================== #}
+    <aside class="ac-history" id="acHistoryPanel" aria-label="Beszélgetés előzmények">
+      <div class="ac-history-head">
+        <button type="button" class="btn btn-primary btn-sm ac-new-btn" id="acNewChatBtn" title="Új beszélgetés indítása">
+          {{ icon('plus', 14) }}<span>Új beszélgetés</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm ac-overlay-close" data-ac-close="history" aria-label="Előzmények bezárása">
+          {{ icon('close', 16) }}
+        </button>
+      </div>
+
+      <div class="ac-history-search">
+        {{ icon('search', 14) }}
+        <input type="search" id="acHistorySearch" placeholder="Beszélgetések keresése…" autocomplete="off" spellcheck="false" aria-label="Keresés a beszélgetések címeiben és üzeneteiben">
+      </div>
+
+      <div class="ac-history-list" id="acHistoryList" role="list" aria-label="Mentett beszélgetések"></div>
+
+      <div class="ac-history-foot">
+        <span id="acHistoryCount" class="mono">0 beszélgetés</span>
+        <span class="ac-secure-note" title="Az API kulcsok soha nem kerülnek a böngészőbe: csak a háttérszerver környezeti változóiból olvassuk őket.">
+          {{ icon('shield', 11) }}<span>Kulcsok: backend only</span>
+        </span>
+      </div>
+    </aside>
+
+    {# ============================== CENTER: CHAT ============================== #}
+    <section class="ac-main" aria-label="Beszélgetés">
+      <header class="ac-main-head">
+        <div class="ac-main-head-left">
+          <button type="button" class="btn btn-ghost btn-icon ac-history-toggle" id="acHistoryToggle" aria-label="Előzmények megnyitása" title="Előzmények">
+            {{ icon('menu', 18) }}
+          </button>
+          <div class="ac-conv-id">
+            <div class="ac-conv-title-row">
+              <h1 class="ac-conv-title" id="acConvTitle">Új beszélgetés</h1>
+              <button type="button" class="btn btn-ghost btn-icon btn-sm ac-title-edit hidden" id="acRenameBtn" title="Beszélgetés átnevezése" aria-label="Beszélgetés átnevezése">
+                {{ icon('edit', 14) }}
+              </button>
+            </div>
+            <div class="ac-conv-meta" id="acConvMeta">
+              <span class="ac-live-dot"></span><span id="acConvMetaText">Készen állok · válassz modellt vagy kezdj el írni</span>
+            </div>
+          </div>
+        </div>
+        <div class="ac-main-head-right">
+          <label class="ac-model-picker" title="AI modell kiválasztása (a kulcsokat a háttérszerver kezeli)">
+            <span class="ac-model-icon">{{ icon('cpu', 15) }}</span>
+            <select id="acModelSelect" class="ac-model-select" aria-label="AI modell kiválasztása"></select>
+          </label>
+          <button type="button" class="btn btn-sm ac-intel-toggle" id="acIntelToggle" aria-expanded="false" aria-controls="acIntelPanel" title="Intelligence Panel: ORACLE, GHOST AGENT, SIMULATION, kontextus">
+            {{ icon('panel', 14) }}<span class="ac-intel-toggle-label">Intelligence</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="ac-messages" id="acMessages" aria-live="polite" aria-relevant="additions text">
+        {% if operational %}
+        <div class="ac-empty" id="acEmptyState">
+          <div class="ac-empty-orb" aria-hidden="true">
+            <span class="ac-orb-ring"></span>
+            <span class="ac-orb-core">{{ icon('chat', 26) }}</span>
+          </div>
+          <div class="ac-empty-eyebrow">DARCK NEURAL CORE · PHASE 11</div>
+          <h2 class="ac-empty-title">ASCENSION CHAT</h2>
+          <p class="ac-empty-sub">
+            Saját, perzisztens beszélgetési felület a DARCK maghoz kötve. A válaszok streamelve érkeznek,
+            a beszélgetések mentődnek, a feltöltött fájlok biztonságosan tárolódnak, az API kulcsok pedig
+            soha nem hagyják el a háttérszervert.
+          </p>
+          <div class="ac-suggestions" id="acSuggestions">
+            <button type="button" class="ac-suggestion" data-ac-suggest="/oracle Mit tartalmaz a Knowledge Vault?">
+              <span class="ac-suggestion-tag">{{ icon('oracle', 12) }} ORACLE</span>
+              <span>Mit tartalmaz a Knowledge Vault?</span>
+            </button>
+            <button type="button" class="ac-suggestion" data-ac-suggest="Ki vagy és milyen képességekkel rendelkezel?">
+              <span class="ac-suggestion-tag">{{ icon('chat', 12) }} CHAT</span>
+              <span>Ki vagy és milyen képességekkel rendelkezel?</span>
+            </button>
+            <button type="button" class="ac-suggestion" data-ac-suggest="Írj egy Python függvényt, ami kiszedi a prímszámokat egy listából.">
+              <span class="ac-suggestion-tag">{{ icon('code', 12) }} KÓD</span>
+              <span>Prímszám-szűrő Python függvény</span>
+            </button>
+            <button type="button" class="ac-suggestion" data-ac-suggest="/sim Projekt kockázatelemzés | min=2, likely=5, max=14">
+              <span class="ac-suggestion-tag">{{ icon('sim', 12) }} SIMULATION</span>
+              <span>Projekt kockázat Monte Carlo</span>
+            </button>
+            <button type="button" class="ac-suggestion" data-ac-suggest="/ghost Készíts rövid projekt állapotjelentést">
+              <span class="ac-suggestion-tag">{{ icon('ghost', 12) }} GHOST AGENT</span>
+              <span>Projekt állapotjelentés háttérben</span>
+            </button>
+          </div>
+          <div class="ac-empty-hints">
+            <span><kbd>Enter</kbd> küldés</span>
+            <span><kbd>Shift</kbd>+<kbd>Enter</kbd> új sor</span>
+            <span><kbd>/</kbd> parancsok: <code>/oracle</code> <code>/ghost</code> <code>/sim</code></span>
+          </div>
+        </div>
+        {% else %}
+        <div class="ac-empty">
+          <div class="ac-empty-eyebrow">MODUL NEM AKTÍV</div>
+          <h2 class="ac-empty-title">ASCENSION CHAT OFFLINE</h2>
+          <p class="ac-empty-sub">Indítsd el a DARCK Neural Core rendszert, majd töltsd újra az oldalt.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <button type="button" class="ac-jump-bottom hidden" id="acJumpBottom" aria-label="Ugrás a legújabb üzenetre" title="Ugrás a legújabb üzenetre">
+        {{ icon('arrow_right', 14) }}
+      </button>
+
+      {# Composer #}
+      <footer class="ac-composer-wrap">
+        <div class="ac-attach-tray hidden" id="acAttachTray" aria-label="Csatolt fájlok"></div>
+        <div class="ac-composer" id="acComposer">
+          <textarea id="acInput" class="ac-input" rows="1" maxlength="24000"
+                    placeholder="Írd be az üzeneted… (Enter: küldés · Shift+Enter: új sor · / parancsok)"
+                    aria-label="Üzenet szövege" {% if not operational %}disabled{% endif %}></textarea>
+          <div class="ac-composer-actions">
+            <button type="button" class="btn btn-ghost btn-icon ac-tool-btn" id="acUploadBtn" title="Fájl vagy kép feltöltése (max. 10 MB)" aria-label="Fájl feltöltése" {% if not operational %}disabled{% endif %}>
+              {{ icon('paperclip', 18) }}
+            </button>
+            <input type="file" id="acFileInput" class="hidden" multiple aria-hidden="true" tabindex="-1">
+            <button type="button" class="btn btn-ghost btn-icon ac-tool-btn" id="acMicBtn" title="Hangvezérlés (Web Speech API)" aria-label="Hangvezérlés bekapcsolása" aria-pressed="false" {% if not operational %}disabled{% endif %}>
+              {{ icon('mic', 18) }}
+            </button>
+            <span class="ac-composer-spacer"></span>
+            <span class="ac-hint" id="acComposerHint">Enter = küldés</span>
+            <button type="button" class="btn btn-primary ac-send-btn" id="acSendBtn" title="Üzenet küldése" {% if not operational %}disabled{% endif %}>
+              {{ icon('send', 15) }}<span>Küldés</span>
+            </button>
+            <button type="button" class="btn ac-stop-btn hidden" id="acStopBtn" title="Válasz megszakítása">
+              {{ icon('stop', 14) }}<span>Leállítás</span>
+            </button>
+          </div>
+        </div>
+        <div class="ac-composer-foot">
+          <span class="ac-voice-hint" id="acVoiceHint"></span>
+          <span class="ac-quick-cmds">
+            <button type="button" class="ac-cmd-chip" data-ac-cmd="/oracle " title="ORACLE ENGINE: tudásbázis- és memória-alapú, bizonyítékokkal alátámasztott válasz">{{ icon('oracle', 11) }} /oracle</button>
+            <button type="button" class="ac-cmd-chip" data-ac-cmd="/ghost " title="GHOST AGENT: háttérfeladat indítása (csak olvasható eszközök)">{{ icon('ghost', 11) }} /ghost</button>
+            <button type="button" class="ac-cmd-chip" data-ac-cmd="/sim " title="SIMULATION ENGINE: Monte Carlo szimuláció, pl. /sim Kockázat | min=2, likely=5, max=14">{{ icon('sim', 11) }} /sim</button>
+          </span>
+        </div>
+      </footer>
+    </section>
+
+    {# ============================== RIGHT: INTELLIGENCE PANEL ============================== #}
+    <aside class="ac-intel" id="acIntelPanel" aria-label="Intelligence Panel">
+      <div class="ac-intel-head">
+        <div>
+          <div class="ac-intel-eyebrow">PHASE 11 · INTELLIGENCE</div>
+          <h2 class="ac-intel-title">Intelligence Panel</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-ac-close="intel" aria-label="Intelligence Panel bezárása" title="Bezárás">
+          {{ icon('close', 16) }}
+        </button>
+      </div>
+
+      <div class="ac-intel-tabs" role="tablist" aria-label="Intelligence funkciók">
+        <button type="button" class="ac-intel-tab active" role="tab" aria-selected="true" data-ac-tab="oracle" id="acTabBtnOracle" aria-controls="acTabOracle">
+          {{ icon('oracle', 14) }}<span>ORACLE</span>
+        </button>
+        <button type="button" class="ac-intel-tab" role="tab" aria-selected="false" data-ac-tab="ghost" id="acTabBtnGhost" aria-controls="acTabGhost">
+          {{ icon('ghost', 14) }}<span>GHOST</span>
+        </button>
+        <button type="button" class="ac-intel-tab" role="tab" aria-selected="false" data-ac-tab="sim" id="acTabBtnSim" aria-controls="acTabSim">
+          {{ icon('sim', 14) }}<span>SIM</span>
+        </button>
+        <button type="button" class="ac-intel-tab" role="tab" aria-selected="false" data-ac-tab="context" id="acTabBtnContext" aria-controls="acTabContext">
+          {{ icon('layers', 14) }}<span>KONTEXTUS</span>
+        </button>
+      </div>
+
+      <div class="ac-intel-body">
+
+        {# ---------- ORACLE TAB ---------- #}
+        <section class="ac-tab-pane active" id="acTabOracle" role="tabpanel" aria-labelledby="acTabBtnOracle">
+          <div class="ac-pane-note">
+            <strong>ORACLE ENGINE</strong> — a Knowledge Vault és a Shadow Memory jóváhagyott elemeiből dolgozó,
+            bizonyítékokkal alátámasztott válaszmotor. Nem jósol és nem talál ki tényeket: a forrásokat idézi,
+            a bizonytalanságot jelzi.
+          </div>
+          <label class="ac-field-label" for="acOracleInput">Kérdés az ORACLE-hez</label>
+          <textarea id="acOracleInput" class="textarea ac-textarea" rows="3" placeholder="Pl.: Mit tudunk a projekt biztonsági elveiről?"></textarea>
+          <label class="ac-check">
+            <input type="checkbox" id="acOracleSave">
+            <span>Az ORACLE válaszának beillesztése a beszélgetésbe (asszisztens üzenetként)</span>
+          </label>
+          <div class="ac-pane-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="acOracleAsk">{{ icon('oracle', 14) }}<span>Konzultáció</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" id="acOracleClear">Törlés</button>
+          </div>
+          <div class="ac-result hidden" id="acOracleResult" aria-live="polite"></div>
+          <div class="ac-pane-empty" id="acOracleEmpty">
+            {{ icon('oracle', 20) }}
+            <span>Még nincs ORACLE válasz. Tegyél fel egy kérdést, vagy használd a <code>/oracle kérdés</code> parancsot a chatben.</span>
+          </div>
+        </section>
+
+        {# ---------- GHOST TAB ---------- #}
+        <section class="ac-tab-pane" id="acTabGhost" role="tabpanel" aria-labelledby="acTabBtnGhost">
+          <div class="ac-pane-note">
+            <strong>GHOST AGENT</strong> — háttérfeladatokat futtat a beszélgetéseden. Csak beépített, <em>olvasható</em>
+            eszközöket használ (ORACLE, Vault keresés, memória felidézés, projekt scan, szimuláció, beszélgetés-összefoglaló);
+            fájlt nem módosít és nem hajt végre kódot. Az eredmény a beszélgetésbe is bekerül.
+          </div>
+          <label class="ac-field-label" for="acGhostGoal">Feladat leírása</label>
+          <textarea id="acGhostGoal" class="textarea ac-textarea" rows="2" placeholder="Pl.: Készíts állapotjelentést a projektről"></textarea>
+          <div class="ac-row-2">
+            <div>
+              <label class="ac-field-label" for="acGhostKind">Típus</label>
+              <select id="acGhostKind" class="select">
+                <option value="auto">Automatikus felismerés</option>
+                <option value="oracle_research">ORACLE kutatás</option>
+                <option value="vault_search">Knowledge Vault keresés</option>
+                <option value="memory_recall">Shadow Memory felidézés</option>
+                <option value="project_scan">Projekt scan (olvasható)</option>
+                <option value="simulation">Szimuláció</option>
+                <option value="chat_summary">Beszélgetés összefoglaló</option>
+              </select>
+            </div>
+            <div class="ac-pane-actions ac-pane-actions-end">
+              <button type="button" class="btn btn-primary btn-sm" id="acGhostLaunch">{{ icon('ghost', 14) }}<span>Indítás</span></button>
+            </div>
+          </div>
+          <div class="ac-list-head">
+            <span>GHOST feladatok</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="acGhostRefresh" title="Feladatok frissítése">{{ icon('refresh', 13) }}</button>
+          </div>
+          <div class="ac-ghost-list" id="acGhostList"></div>
+          <div class="ac-pane-empty" id="acGhostEmpty">
+            {{ icon('ghost', 20) }}
+            <span>Nincs még GHOST AGENT feladat. Indíts egyet fentről, vagy írd be a chatbe: <code>/ghost feladat</code>.</span>
+          </div>
+        </section>
+
+        {# ---------- SIMULATION TAB ---------- #}
+        <section class="ac-tab-pane" id="acTabSim" role="tabpanel" aria-labelledby="acTabBtnSim">
+          <div class="ac-pane-note">
+            <strong>SIMULATION ENGINE</strong> — determinisztikus, seedelhető Monte Carlo szimuláció háromszög-eloszlású
+            változókkal. Statisztikai becslés, nem jövőbelátás: az eredmény a megadott feltételezésektől függ.
+          </div>
+          <label class="ac-field-label" for="acSimScenario">Forgatókönyv neve</label>
+          <input type="text" id="acSimScenario" class="input" placeholder="Pl.: Projekt kockázatelemzés" maxlength="160">
+          <div class="ac-field-label ac-field-label-row">
+            <span>Változók (min / valószínű / max)</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="acSimAddVar">{{ icon('plus', 12) }}<span>Változó</span></button>
+          </div>
+          <div class="ac-sim-vars" id="acSimVars"></div>
+          <div class="ac-row-3">
+            <div>
+              <label class="ac-field-label" for="acSimIterations">Iterációk</label>
+              <input type="number" id="acSimIterations" class="input" value="2000" min="50" max="50000" step="50">
+            </div>
+            <div>
+              <label class="ac-field-label" for="acSimSeed">Seed (opcionális)</label>
+              <input type="number" id="acSimSeed" class="input" placeholder="pl. 42" step="1">
+            </div>
+            <div>
+              <label class="ac-field-label" for="acSimTarget">Cél érték (opcionális)</label>
+              <input type="number" id="acSimTarget" class="input" placeholder="pl. 15" step="any">
+            </div>
+          </div>
+          <label class="ac-check">
+            <input type="checkbox" id="acSimPost">
+            <span>A szimuláció eredményének beillesztése a beszélgetésbe</span>
+          </label>
+          <div class="ac-pane-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="acSimRun">{{ icon('sim', 14) }}<span>Szimuláció futtatása</span></button>
+          </div>
+          <div class="ac-result hidden" id="acSimResult" aria-live="polite"></div>
+        </section>
+
+        {# ---------- CONTEXT TAB ---------- #}
+        <section class="ac-tab-pane" id="acTabContext" role="tabpanel" aria-labelledby="acTabBtnContext">
+          <div class="ac-pane-note">
+            <strong>Rendszerkontextus</strong> — valós, élő állapotok a háttérszerverről. A zöld jelzésű integrációk aktívak;
+            a szürkék nem érhetők el ebben a futásban.
+          </div>
+          <div class="ac-ctx-section">
+            <div class="ac-ctx-title">Integrációk</div>
+            <div class="ac-ctx-list" id="acContextIntegrations"></div>
+          </div>
+          <div class="ac-ctx-section">
+            <div class="ac-ctx-title">Biztonság &amp; korlátok</div>
+            <div class="ac-ctx-list" id="acContextSecurity"></div>
+          </div>
+          <div class="ac-ctx-section">
+            <div class="ac-ctx-title">Beszélgetés statisztika</div>
+            <div class="ac-ctx-stats" id="acContextStats"></div>
+          </div>
+          <div class="ac-ctx-section">
+            <div class="ac-ctx-title">Hogyan épül fel a válasz?</div>
+            <ol class="ac-ctx-steps">
+              <li><strong>Előzmények:</strong> a beszélgetés utolsó üzenetei (max. beállított darabszám).</li>
+              <li><strong>RAG kontextus:</strong> a kérdéshez illeszkedő Knowledge Vault találatok és jóváhagyott Shadow Memory emlékek.</li>
+              <li><strong>Mellékletek:</strong> a feltöltött dokumentumokból kinyert szöveg, képeknél a metaadat (és vision-modell esetén a kép).</li>
+              <li><strong>Modell:</strong> a kiválasztott provider streamelt válasza; hiba esetén érthető hibaüzenet, nem hamis válasz.</li>
+            </ol>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <div class="ac-backdrop" id="acPanelBackdrop" aria-hidden="true"></div>
+  </div>
+</div>
+
+{# Rename modal #}
+<div class="modal-backdrop" id="acRenameModal" role="dialog" aria-modal="true" aria-labelledby="acRenameTitle">
+  <div class="modal-dialog ac-modal">
+    <div class="ac-modal-head">
+      <div>
+        <div class="page-eyebrow" style="margin-bottom:0.2rem;">BESZÉLGETÉS</div>
+        <h2 class="panel-title" id="acRenameTitle" style="margin:0;">Átnevezés</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" id="acRenameCancelX" aria-label="Bezárás">{{ icon('close', 16) }}</button>
+    </div>
+    <div class="ac-modal-body">
+      <label class="ac-field-label" for="acRenameInput">Beszélgetés címe</label>
+      <input type="text" id="acRenameInput" class="input" maxlength="160" autocomplete="off" placeholder="Beszélgetés címe">
+    </div>
+    <div class="ac-modal-foot">
+      <button type="button" class="btn btn-sm" id="acRenameCancel">Mégse</button>
+      <button type="button" class="btn btn-sm btn-primary" id="acRenameSave">{{ icon('check', 14) }}<span>Mentés</span></button>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="acInitialData">{{ {"status": chat_status}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/ascension-chat.js') }}" defer></script>
+{% endblock %}

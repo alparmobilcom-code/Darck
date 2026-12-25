@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set al = auto_learn_status or {} %}
+{% set al_cfg = al.config or {} %}
+{% set al_stats = al.stats or {} %}
+{% set al_today = al.today_usage or {} %}
+{% set al_limits = al.limits or {} %}
+{% set al_runs = (auto_learn_history['runs'] if auto_learn_history else []) or [] %}
+{% set al_items = (auto_learn_history['items'] if auto_learn_history else []) or [] %}
+{% set al_state = 'PAUSED' if al.paused else ('SCHEDULED' if al.scheduled else 'MANUAL') %}
+
+{% block content %}
+{% call page_header(
+  "Controlled Public-Source Research · Phase 07",
+  "Auto Learn",
+  "User-approved topics, polite public discovery, source quality scoring, and Knowledge Vault indexing — with hard daily limits."
+) %}
+  <button type="button" class="btn btn-sm btn-primary" id="alRunBtn">{{ icon('play', 14) }} Run Cycle Now</button>
+  <button type="button" class="btn btn-sm" id="alPauseBtn">{{ 'Resume' if al.paused else 'Pause' }}</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="alNewTopicBtn">{{ icon('plus', 14) }} New Topic</button>
+{% endcall %}
+
+<div class="kv-policy-note" role="note" aria-label="Auto Learn operating policy">
+  <span><strong>Strict scope:</strong> automatic learning collects, processes, validates and stores permitted PUBLIC information only. It <strong>never</strong> retrains the underlying AI model. robots.txt, paywalls, CAPTCHAs and access controls are respected — never bypassed. Downloaded code is never executed.</span>
+  <span class="tag {{ 'tag-ok' if al.scheduled else 'tag-warn' }}">{{ al_state }}</span>
+</div>
+
+<section class="grid grid-4">
+  {{ stat_card("Scheduler State", al_state, "", (al_cfg.interval_minutes or 60)|string ~ " min interval · " ~ ((al_cfg.start_hour or 0)|string ~ ':00–' ~ (al_cfg.end_hour or 22)|string ~ ':00'), "autolearn", "LIVE", "tag-ok" if not al.paused else "tag-warn") }}
+  {{ stat_card("Approved Topics", al_stats.approved_active_topics or 0, "active", (al_stats.total_topics or 0)|string ~ " configured · approval required", "layers", "GATED", "tag-info") }}
+  {{ stat_card("Learned Documents", al_stats.total_learned_items or 0, "total", (al_today.documents or 0)|string ~ " today / " ~ (al_limits.max_docs_per_day or 12)|string ~ " cap", "reader", "VAULT", "tag-ok") }}
+  {{ stat_card("Daily Network", (al_today.requests or 0)|string ~ " / " ~ (al_limits.max_requests_per_day or 40)|string, "requests", ((al_today.bytes_downloaded or 0) / 1024)|round|int ~ " KB of " ~ ((al_limits.max_bytes_per_day or 4194304) / 1024)|round|int ~ " KB", "cpu", "CAPPED", "tag-ok") }}
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">USER-CONTROLLED SCHEDULING &amp; LIMITS</div>
+      <h2 class="panel-title" style="margin:0;">Operating Policy</h2>
+    </div>
+    <span class="tag {{ 'tag-ok' if al.in_operating_hours else 'tag-warn' }}" id="alHoursChip">{{ 'IN OPERATING HOURS' if al.in_operating_hours else 'OUTSIDE HOURS' }}</span>
+  </div>
+  <div class="panel-body">
+    <form id="alConfigForm" class="kv-form">
+      <div class="kv-form-grid">
+        <label class="kv-field kv-check kv-span-2">
+          <input type="checkbox" name="scheduling_enabled" {% if al_cfg.scheduling_enabled %}checked{% endif %}>
+          Enable user-controlled automatic scheduling (off by default; requires approved topics)
+        </label>
+        <label class="kv-field">Interval (minutes) <input class="input" type="number" name="interval_minutes" min="1" max="1440" value="{{ al_cfg.interval_minutes or 60 }}"></label>
+        <label class="kv-field">Max topics / cycle <input class="input" type="number" name="max_topics_per_cycle" min="1" max="10" value="{{ al_cfg.max_topics_per_cycle or 2 }}"></label>
+        <label class="kv-field kv-check">
+          <input type="checkbox" name="operating_hours_enabled" {% if al_cfg.operating_hours_enabled %}checked{% endif %}> Restrict to operating hours
+        </label>
+        <label class="kv-field">Start hour (0–23) <input class="input" type="number" name="start_hour" min="0" max="23" value="{{ al_cfg.start_hour or 8 }}"></label>
+        <label class="kv-field">End hour (0–23) <input class="input" type="number" name="end_hour" min="0" max="23" value="{{ al_cfg.end_hour or 22 }}"></label>
+        <label class="kv-field">Daily runs <input class="input" type="number" name="max_runs_per_day" min="1" value="{{ al_limits.max_runs_per_day or 12 }}"></label>
+        <label class="kv-field">Daily documents <input class="input" type="number" name="max_docs_per_day" min="1" value="{{ al_limits.max_docs_per_day or 12 }}"></label>
+        <label class="kv-field">Daily requests <input class="input" type="number" name="max_requests_per_day" min="1" value="{{ al_limits.max_requests_per_day or 40 }}"></label>
+        <label class="kv-field">Daily bytes <input class="input" type="number" name="max_bytes_per_day" min="1" value="{{ al_limits.max_bytes_per_day or 4194304 }}"></label>
+        <label class="kv-field">Daily Vault items <input class="input" type="number" name="max_vault_items_per_day" min="1" value="{{ al_limits.max_vault_items_per_day or 40 }}"></label>
+        <label class="kv-field">Requests / run <input class="input" type="number" name="max_requests_per_run" min="1" value="{{ al_limits.max_requests_per_run or 8 }}"></label>
+        <label class="kv-field">Min quality score <input class="input" type="number" name="min_quality_score" min="0" max="1" step="0.05" value="{{ al_cfg.min_quality_score or 0.5 }}"></label>
+        <label class="kv-field kv-check">
+          <input type="checkbox" name="require_topic_approval" {% if al_cfg.require_topic_approval %}checked{% endif %}> Require explicit topic approval
+        </label>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.6rem;">
+        <button type="submit" class="btn btn-sm btn-primary" id="alSaveConfigBtn">Save Policy</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">APPROVED RESEARCH QUEUE</div>
+      <h2 class="panel-title" style="margin:0;">Research Topics</h2>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" id="alRefreshBtn">Refresh</button>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Query</th><th>Approval</th><th>Interval</th><th>Results</th><th>Runs</th><th>Last run</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="alTopicsBody">
+          {% for t in auto_learn_topics or [] %}
+          <tr data-al-topic="{{ t.topic_id }}">
+            <td class="mono" style="color:var(--accent-300);">T-{{ t.topic_id }}</td>
+            <td class="cell-primary">{{ t.query }}</td>
+            <td><span class="tag {{ 'tag-ok' if t.approved and t.enabled else 'tag-warn' }}">{{ 'APPROVED' if t.approved else 'UNAPPROVED' }}{% if not t.enabled %} · OFF{% endif %}</span>{% if t.approved_by %}<div class="panel-meta">by {{ t.approved_by }}</div>{% endif %}</td>
+            <td class="mono">{{ t.interval_minutes }} min</td>
+            <td class="mono">{{ t.max_results }}</td>
+            <td class="mono">{{ t.run_count }}</td>
+            <td class="mono" style="font-size:0.68rem;">{{ (t.last_run_at or 'never')[:19] }}</td>
+            <td>
+              <div style="display:flex; gap:0.25rem; flex-wrap:wrap;">
+                {% if not t.approved %}<button type="button" class="btn btn-sm al-approve" data-id="{{ t.topic_id }}">Approve</button>{% endif %}
+                <button type="button" class="btn btn-sm btn-ghost al-run-topic" data-id="{{ t.topic_id }}">Run</button>
+                <button type="button" class="btn btn-sm btn-ghost al-delete-topic" data-id="{{ t.topic_id }}">Delete</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="alTopicsEmpty">No research topics configured. Add one with “New Topic”.</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">REAL LEARNING ACTIVITY</div>
+      <h2 class="panel-title" style="margin:0;">Learning History</h2>
+    </div>
+    <span class="tag tag-info" id="alAdmissionChip">{{ al.admission_reason or 'READY' }}</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Run</th><th>Status</th><th>Query</th><th>Discovered</th><th>Processed</th><th>Dup</th><th>Blocked</th><th>Vault</th><th>Net</th><th>Outcome</th></tr>
+        </thead>
+        <tbody id="alRunsBody">
+          {% for r in al_runs %}
+          <tr data-al-run="{{ r.run_id }}">
+            <td class="mono" style="color:var(--accent-300);">#{{ r.run_id }}</td>
+            <td><span class="tag {{ 'tag-ok' if r.status == 'completed' else ('tag-warn' if r.status in ['interrupted','limited','blocked','skipped'] else 'tag-demo') }}">{{ r.status|upper }}</span></td>
+            <td class="cell-primary">{{ r.query }}</td>
+            <td class="mono">{{ r.discovered }}</td>
+            <td class="mono">{{ r.processed }}</td>
+            <td class="mono">{{ r.duplicates }}</td>
+            <td class="mono">{{ r.blocked + r.quality_rejected }}</td>
+            <td class="mono">{{ r.vault_items }}</td>
+            <td class="mono" style="font-size:0.66rem;">{{ r.requests_made }} req · {{ (r.bytes_downloaded / 1024)|round|int }} KB</td>
+            <td style="font-size:0.72rem; color:var(--text-secondary);">{{ r.message or r.error or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="alRunsEmpty">No learning cycles recorded yet. Approve a topic and run a cycle.</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">PROCESSED &amp; INDEXED</div>
+      <h2 class="panel-title" style="margin:0;">Learned Public Documents</h2>
+    </div>
+    <span class="tag tag-ok">UNVERIFIED until reviewed in Knowledge Vault</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Document</th><th>Domain</th><th>Quality</th><th>Doc ID</th><th>Vault</th><th>Action</th></tr>
+        </thead>
+        <tbody id="alItemsBody">
+          {% for i in al_items %}
+          <tr data-al-item="{{ i.item_id }}">
+            <td class="mono" style="color:var(--accent-300);">L-{{ i.item_id }}</td>
+            <td class="cell-primary">{{ i.title or i.canonical_url }}</td>
+            <td class="mono" style="font-size:0.68rem;">{{ i.domain }}</td>
+            <td><span class="tag {{ 'tag-ok' if i.quality_grade == 'high' else 'tag-info' }}">{{ i.quality_grade|upper }} {{ '%.2f'|format(i.quality_score) }}</span></td>
+            <td class="mono">#{{ i.doc_id or '—' }}</td>
+            <td class="mono">{{ i.vault_items_created }}</td>
+            <td><button type="button" class="btn btn-sm btn-ghost al-inspect" data-id="{{ i.item_id }}">Inspect</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="alItemsEmpty">No public documents learned yet. Every record here comes from a real fetch and Deep Reader analysis.</div>
+  </div>
+</section>
+
+{# New Topic Modal #}
+<div class="modal-backdrop" id="alTopicModal" role="dialog" aria-modal="true" aria-label="New research topic">
+  <div class="modal-dialog" style="max-width:600px;">
+    <div class="drawer-header">
+      <div>
+        <div class="page-eyebrow">Auto Learn</div>
+        <h2 class="panel-title">New Research Topic</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" id="alTopicCloseBtn" aria-label="Close">✕</button>
+    </div>
+    <form id="alTopicForm" class="kv-form">
+      <label class="kv-field">Public research query <input class="input" name="query" required minlength="2" maxlength="240" placeholder="e.g. SQLite FTS5 documentation"></label>
+      <label class="kv-field">Category <input class="input" name="category" value="research"></label>
+      <label class="kv-field">Interval (minutes) <input class="input" type="number" name="interval_minutes" min="1" max="1440" value="120"></label>
+      <label class="kv-field">Max results <input class="input" type="number" name="max_results" min="1" max="25" value="5"></label>
+      <label class="kv-field">Approved by (explicit user) <input class="input" name="approved_by" placeholder="leave blank to keep UNAPPROVED"></label>
+      <p class="kv-hint">Topics stay UNAPPROVED until an explicit user identity is supplied. Unapproved topics are never collected automatically.</p>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn btn-sm btn-ghost" id="alTopicCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary" id="alTopicSubmitBtn">Add Topic</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="application/json" id="alInitialData">{{ {"status": auto_learn_status, "topics": auto_learn_topics, "history": auto_learn_history}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/auto-learn.js') }}" defer></script>
+{% endblock %}

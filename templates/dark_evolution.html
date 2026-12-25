@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set ds = de_status or {} %}
+{% set st = ds.stats or {} %}
+{% set latest_scan = (de_scan or {}).get('scan') if de_scan else None %}
+{% set latest_summary = (latest_scan.summary if latest_scan else {}) or (ds.latest_scan.summary if ds.latest_scan else {}) or {} %}
+{% set fcat = latest_summary.by_category or {} %}
+
+{% block content %}
+{% call page_header(
+  "Controlled Self-Improvement · Phase 10",
+  "Dark Evolution",
+  "Analyzes its own source code read-only, proposes verified patches with backups and diffs, and never changes production without explicit approval, isolated tests, and user-controlled deployment."
+) %}
+  <button type="button" class="btn btn-sm btn-primary" id="deScanBtn">{{ icon('search', 14) }} Scan Own Source</button>
+  <button type="button" class="btn btn-sm" id="deRefreshBtn">Refresh</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="deSnapshotBtn">Record Snapshot</button>
+{% endcall %}
+
+<div class="kv-policy-note" role="note" aria-label="Dark Evolution safety policy">
+  <span><strong>Mandatory gate:</strong> production code is <strong>never</strong> silently modified. Every change requires an explanation, unified diff, backup, <strong>explicit user approval</strong>, <strong>isolated sandbox tests</strong>, successful results, and a separate <strong>user-controlled deploy</strong>. Rollback restores the exact original file from backup. Security rules, permissions, configuration and credentials are hard-blocked and can never be patched.</span>
+  <span class="tag tag-ok">APPROVAL GATED</span>
+</div>
+
+<section class="grid grid-4">
+  {{ stat_card("Latest Findings", st.findings_latest_total or 0, "findings", "bugs " ~ (fcat.bug or 0) ~ " · performance " ~ (fcat.performance or 0) ~ " · architecture " ~ (fcat.architecture or 0), "search", "LIVE" if latest_scan else "SCAN NEEDED", "tag-info" if latest_scan else "tag-warn") }}
+  {{ stat_card("Auto-Patchable", st.findings_latest_auto_patchable or 0, "candidates", (latest_summary.protected_findings or 0)|string ~ " protected · advisory only", "bolt", "READY", "tag-ok" if st.findings_latest_auto_patchable else "tag-demo") }}
+  {{ stat_card("Proposals", st.proposals_total or 0, "total", (st.pending_proposals or 0)|string ~ " pending · " ~ (st.passed_proposals or 0)|string ~ " tests passed · " ~ (st.deployed_proposals or 0)|string ~ " deployed", "evolution", "GATED", "tag-warn" if st.pending_proposals else "tag-info") }}
+  {{ stat_card("Development History", st.history_entries or 0, "events", (st.test_runs or 0)|string ~ " isolated test runs · " ~ (st.rollbacks or 0)|string ~ " rollbacks", "activity", "AUDIT", "tag-info") }}
+</section>
+
+<section class="panel" id="deFindingsPanel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">READ-ONLY SELF-ANALYSIS</div>
+      <h2 class="panel-title" style="margin:0;">Source Findings — Bugs, Performance &amp; Architecture</h2>
+      <div class="panel-meta" id="deScanMeta">
+        {% if latest_scan %}
+        Scan #{{ latest_scan.scan_id }} · {{ latest_summary.files_scanned or 0 }} files · {{ latest_summary.total_lines or 0 }} lines · {{ latest_summary.generated_at or latest_scan.created_at }}
+        {% else %}
+        No scan recorded yet. Click "Scan Own Source" to analyze the project read-only.
+        {% endif %}
+      </div>
+    </div>
+    <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+      <input type="text" class="input" id="deFindingSearch" placeholder="Filter path or code…" style="width:170px;">
+      <select class="select" id="deFindingCategory" style="width:auto;">
+        <option value="">All categories</option>
+        <option value="bug">Bugs</option>
+        <option value="performance">Performance</option>
+        <option value="architecture">Architecture</option>
+      </select>
+      <select class="select" id="deFindingSeverity" style="width:auto;">
+        <option value="">All severities</option>
+        <option value="error">Error</option>
+        <option value="warning">Warning</option>
+        <option value="info">Info</option>
+      </select>
+      <select class="select" id="deFindingPatchable" style="width:auto;">
+        <option value="">All findings</option>
+        <option value="yes">Auto-patchable</option>
+        <option value="no">Advisory only</option>
+      </select>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Severity</th><th>Category</th><th>Code</th><th>File:Line</th><th>Message</th><th>Patch</th><th>Action</th></tr>
+        </thead>
+        <tbody id="deFindingsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="deFindingsEmpty">No findings to display. Run a scan or relax the filters.</div>
+  </div>
+</section>
+
+<section class="panel" id="deProposalsPanel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">BACKUP → DIFF → APPROVE → ISOLATED TEST → COMPARE → DEPLOY → ROLLBACK</div>
+      <h2 class="panel-title" style="margin:0;">Change Proposals &amp; Approval Pipeline</h2>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" id="deRefreshProposalsBtn">Refresh</button>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>File</th><th>Category / Patch</th><th>Status</th><th>Tests</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="deProposalsBody">
+          {% for p in de_proposals or [] %}
+          <tr>
+            <td class="mono" style="color:var(--accent-300);">P-{{ p.proposal_id }}</td>
+            <td class="mono" style="font-size:0.7rem;">{{ p.file_path }}</td>
+            <td><span class="tag tag-info">{{ p.category }}</span> <span class="mono" style="font-size:0.65rem;">{{ p.patch_kind }}</span></td>
+            <td><span class="tag tag-info">{{ p.status|upper }}</span></td>
+            <td>{% if p.test_passed is none %}—{% elif p.test_passed %}<span class="tag tag-ok">PASS</span>{% else %}<span class="tag tag-warn">FAIL</span>{% endif %}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-ghost de-view-prop" data-id="{{ p.proposal_id }}">View</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="deProposalsEmpty">No change proposals yet. Generate one from an auto-patchable finding after scanning, or create a manual proposal through the API.</div>
+  </div>
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('activity', 16) }}
+        <h2 class="panel-title">Development History Timeline</h2>
+      </div>
+      <span class="tag tag-info">PERSISTENT · AUDITED</span>
+    </div>
+    <div class="panel-body">
+      <div class="timeline" id="deHistoryTimeline"></div>
+      <div class="empty-state hidden" id="deHistoryEmpty">No development history recorded yet.</div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('layers', 16) }}
+        <h2 class="panel-title">Change Reports &amp; Event Feed</h2>
+      </div>
+      <span class="tag tag-info">AUDIT</span>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Event</th><th>Summary</th><th>Actor</th><th>Time</th></tr></thead>
+          <tbody id="deReportsBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="deReportsEmpty">No change reports yet.</div>
+    </div>
+  </article>
+</section>
+
+<script type="application/json" id="deInitialData">{{ {"status": de_status, "scan": de_scan, "proposals": de_proposals, "history": de_history, "reports": de_reports}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dark-evolution.js') }}" defer></script>
+{% endblock %}

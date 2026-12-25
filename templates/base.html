@@ -1,0 +1,247 @@
+{% from "components/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" data-theme="violet" data-perf="balanced" data-motion="normal" data-show-demo-banner="true">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#09090f">
+  <title>{% block title %}{{ page_title }} — DARCK NEURAL CORE{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+
+  {# Futuristic Typography with clean offline system fallbacks #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+
+  {# Apply saved UI preferences before paint to prevent theme flash #}
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('dnc_ui_prefs');
+        if (!raw) return;
+        var p = JSON.parse(raw);
+        var root = document.documentElement;
+        if (p.theme) root.setAttribute('data-theme', p.theme);
+        if (p.perf) root.setAttribute('data-perf', p.perf);
+        if (p.motion) root.setAttribute('data-motion', p.motion);
+        if (typeof p.showDemoBanner === 'boolean') root.setAttribute('data-show-demo-banner', String(p.showDemoBanner));
+        if (p.termFont) root.style.setProperty('--terminal-font-size', p.termFont + 'px');
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-page="{{ active_page }}">
+  <div class="app-shell" id="appShell">
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('dnc_ui_prefs') || '{}');
+        if (p.sidebarCollapsed && window.innerWidth > 900) {
+          document.getElementById('appShell').classList.add('sidebar-collapsed');
+        }
+      } catch (e) {}
+    </script>
+
+    {# Mobile Sidebar Backdrop #}
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    {# Responsive Left Sidebar #}
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <a href="{{ url_for('overview') }}" class="brand-mark" aria-label="Darck Neural Core Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+            <path d="M12 2.5L20.5 7.5V16.5L12 21.5L3.5 16.5V7.5L12 2.5Z"/>
+            <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>
+            <path d="M12 2.5V9.4M20.5 7.5L14.3 10.7M20.5 16.5L14.3 13.3M12 21.5V14.6M3.5 16.5L9.7 13.3M3.5 7.5L9.7 10.7" stroke-width="1.2"/>
+          </svg>
+        </a>
+        <div class="brand-text">
+          <span class="brand-title">DARCK CORE</span>
+          <span class="brand-sub">Neural Engine · v0.2</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">Command</div>
+        <a href="{{ url_for('overview') }}" class="nav-item {% if active_page == 'overview' %}active{% endif %}" title="OVERVIEW">
+          {{ icon('overview', 18) }}<span class="nav-label">OVERVIEW</span>
+        </a>
+        <a href="{{ url_for('neural_core') }}" class="nav-item {% if active_page == 'neural_core' %}active{% endif %}" title="NEURAL CORE">
+          {{ icon('neural', 18) }}<span class="nav-label">NEURAL CORE</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('ascension_chat') }}" class="nav-item {% if active_page == 'ascension_chat' %}active{% endif %}" title="ASCENSION CHAT">
+          {{ icon('chat', 18) }}<span class="nav-label">ASCENSION CHAT</span><span class="nav-badge">LIVE</span>
+        </a>
+
+        <div class="nav-group-title">Acquisition &amp; Memory</div>
+        <a href="{{ url_for('web_hunter') }}" class="nav-item {% if active_page == 'web_hunter' %}active{% endif %}" title="WEB HUNTER">
+          {{ icon('hunter', 18) }}<span class="nav-label">WEB HUNTER</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('knowledge_vault') }}" class="nav-item {% if active_page == 'knowledge_vault' %}active{% endif %}" title="KNOWLEDGE VAULT">
+          {{ icon('vault', 18) }}<span class="nav-label">KNOWLEDGE VAULT</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('shadow_memory') }}" class="nav-item {% if active_page == 'shadow_memory' %}active{% endif %}" title="SHADOW MEMORY">
+          {{ icon('memory', 18) }}<span class="nav-label">SHADOW MEMORY</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('auto_learn') }}" class="nav-item {% if active_page == 'auto_learn' %}active{% endif %}" title="AUTO LEARN">
+          {{ icon('autolearn', 18) }}<span class="nav-label">AUTO LEARN</span><span class="nav-badge">LIVE</span>
+        </a>
+
+        <div class="nav-group-title">Cognition</div>
+        <a href="{{ url_for('deep_reader') }}" class="nav-item {% if active_page == 'deep_reader' %}active{% endif %}" title="DEEP READER">
+          {{ icon('reader', 18) }}<span class="nav-label">DEEP READER</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('code_intelligence') }}" class="nav-item {% if active_page == 'code_intelligence' %}active{% endif %}" title="CODE INTELLIGENCE">
+          {{ icon('code', 18) }}<span class="nav-label">CODE INTELLIGENCE</span><span class="nav-badge">LIVE</span>
+        </a>
+
+        <div class="nav-group-title">Defense &amp; System</div>
+        <a href="{{ url_for('dark_shield') }}" class="nav-item {% if active_page == 'dark_shield' %}active{% endif %}" title="DARK SHIELD">
+          {{ icon('shield', 18) }}<span class="nav-label">DARK SHIELD</span>
+        </a>
+        <a href="{{ url_for('dark_evolution') }}" class="nav-item {% if active_page == 'dark_evolution' %}active{% endif %}" title="DARK EVOLUTION">
+          {{ icon('evolution', 18) }}<span class="nav-label">DARK EVOLUTION</span><span class="nav-badge">LIVE</span>
+        </a>
+        <a href="{{ url_for('system_logs') }}" class="nav-item {% if active_page == 'system_logs' %}active{% endif %}" title="SYSTEM LOGS">
+          {{ icon('logs', 18) }}<span class="nav-label">SYSTEM LOGS</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}" title="SETTINGS">
+          {{ icon('settings', 18) }}<span class="nav-label">SETTINGS</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-meta">
+          <span class="sidebar-footer-title">PHASE 02 · CORE ENGINE</span>
+          <span class="sidebar-footer-sub">4 GB RAM Friendly</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon desktop-collapse-btn" id="sidebarCollapseBtn" aria-label="Collapse sidebar" title="Toggle sidebar">
+          {{ icon('collapse', 16) }}
+        </button>
+      </div>
+    </aside>
+
+    {# Main Area #}
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-ghost btn-icon mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false">
+            {{ icon('menu', 19) }}
+          </button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span class="breadcrumb-root">DARCK NEURAL CORE</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-current">{{ page_title }}</span>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="openPaletteBtn" aria-label="Open quick navigation">
+            {{ icon('search', 14) }}
+            <span class="cmd-trigger-label">Quick jump…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <button type="button" class="btn btn-sm" id="perfToggleBtn" title="Toggle 4 GB RAM Low-Power Mode">
+            {{ icon('bolt', 14) }}
+            <span id="perfToggleLabel">Balanced</span>
+          </button>
+
+          <span class="status-chip" id="liveEngineChip" title="Live Phase 02 engine status">
+            <span class="status-dot pulse {% if engine_summary.state == 'operational' %}ok{% elif engine_summary.state in ['degraded', 'failed'] %}warn{% endif %}" id="liveEngineDot"></span>
+            <span id="liveEngineChipText">ENGINE: {{ engine_summary.state | upper }}</span>
+          </span>
+
+          <span class="topbar-clock" id="localClock" title="Local browser time">--:--:--</span>
+        </div>
+      </header>
+
+      <main class="page-content" id="mainContent">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="page-footer">
+        <span>DARCK NEURAL CORE · Phase 01–11 · Central Engine + Live Modules</span>
+        <span>All 13 registered modules are LIVE · Dark Evolution changes are approval-gated, sandbox-tested, backup-protected and rollback-capable · Ascension Chat API keys stay backend-side</span>
+      </footer>
+    </div>
+  </div>
+
+  {# Compact Bottom Navigation for Android / Small Screens #}
+  <nav class="mobile-bottom-nav" aria-label="Quick mobile navigation">
+    <a href="{{ url_for('overview') }}" class="mobile-bottom-link {% if active_page == 'overview' %}active{% endif %}">
+      {{ icon('overview', 18) }}<span>Home</span>
+    </a>
+    <a href="{{ url_for('ascension_chat') }}" class="mobile-bottom-link {% if active_page == 'ascension_chat' %}active{% endif %}">
+      {{ icon('chat', 18) }}<span>Chat</span>
+    </a>
+    <a href="{{ url_for('neural_core') }}" class="mobile-bottom-link {% if active_page == 'neural_core' %}active{% endif %}">
+      {{ icon('neural', 18) }}<span>Core</span>
+    </a>
+    <a href="{{ url_for('knowledge_vault') }}" class="mobile-bottom-link {% if active_page == 'knowledge_vault' %}active{% endif %}">
+      {{ icon('vault', 18) }}<span>Vault</span>
+    </a>
+    <a href="{{ url_for('system_logs') }}" class="mobile-bottom-link {% if active_page == 'system_logs' %}active{% endif %}">
+      {{ icon('logs', 18) }}<span>Logs</span>
+    </a>
+    <a href="{{ url_for('settings') }}" class="mobile-bottom-link {% if active_page == 'settings' %}active{% endif %}">
+      {{ icon('settings', 18) }}<span>Config</span>
+    </a>
+  </nav>
+
+  {# Quick Navigation Command Palette (Ctrl+K) #}
+  <div class="modal-backdrop" id="paletteModal" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="modal-dialog">
+      <div class="palette-input-wrap">
+        {{ icon('search', 18) }}
+        <input type="text" class="palette-input" id="paletteInput" placeholder="Jump to module or toggle UI action…" autocomplete="off">
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" id="closePaletteBtn" aria-label="Close palette">{{ icon('close', 16) }}</button>
+      </div>
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+
+  {# Reusable Slide-Over Detail Drawer #}
+  <div class="drawer-backdrop" id="detailDrawer" role="dialog" aria-modal="true" aria-label="Detail inspector">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <div class="page-eyebrow" id="drawerEyebrow">Inspector</div>
+          <h2 class="panel-title" id="drawerTitle">Details</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeDrawerBtn" aria-label="Close drawer">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+
+  {# Toast Notification Stack #}
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    window.DNC_ROUTES = [
+      { id: 'overview', label: 'OVERVIEW', url: '{{ url_for("overview") }}', kind: 'View' },
+      { id: 'neural_core', label: 'NEURAL CORE', url: '{{ url_for("neural_core") }}', kind: 'View' },
+      { id: 'ascension_chat', label: 'ASCENSION CHAT', url: '{{ url_for("ascension_chat") }}', kind: 'View' },
+      { id: 'web_hunter', label: 'WEB HUNTER', url: '{{ url_for("web_hunter") }}', kind: 'View' },
+      { id: 'knowledge_vault', label: 'KNOWLEDGE VAULT', url: '{{ url_for("knowledge_vault") }}', kind: 'View' },
+      { id: 'shadow_memory', label: 'SHADOW MEMORY', url: '{{ url_for("shadow_memory") }}', kind: 'View' },
+      { id: 'auto_learn', label: 'AUTO LEARN', url: '{{ url_for("auto_learn") }}', kind: 'View' },
+      { id: 'deep_reader', label: 'DEEP READER', url: '{{ url_for("deep_reader") }}', kind: 'View' },
+      { id: 'code_intelligence', label: 'CODE INTELLIGENCE', url: '{{ url_for("code_intelligence") }}', kind: 'View' },
+      { id: 'dark_shield', label: 'DARK SHIELD', url: '{{ url_for("dark_shield") }}', kind: 'View' },
+      { id: 'dark_evolution', label: 'DARK EVOLUTION', url: '{{ url_for("dark_evolution") }}', kind: 'View' },
+      { id: 'system_logs', label: 'SYSTEM LOGS', url: '{{ url_for("system_logs") }}', kind: 'View' },
+      { id: 'settings', label: 'SETTINGS', url: '{{ url_for("settings") }}', kind: 'View' }
+    ];
+  </script>
+  <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/engine-live.js') }}" defer></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set sm_stats = memory_status.stats or {} %}
+{% set total_items = sm_stats.total_items or 0 %}
+{% set retrievable = sm_stats.retrievable_items or 0 %}
+{% set quarantined = sm_stats.quarantined_items or 0 %}
+
+{% block content %}
+{% call page_header(
+  "User-Approved Recall · SQLite / FTS5",
+  "Shadow Memory",
+  "Persistent memory and contextual retrieval for DARCKCHAT GPT with explicit approval and privacy screening."
+) %}
+  <button type="button" class="btn btn-sm" id="smNewBtn">{{ icon('plus', 14) }} New Memory</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="smSummaryBtn">Conversation Summary</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="smAuditBtn">Privacy Audit</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="smExportBtn">Export</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="smBackupBtn">Backup DB</button>
+{% endcall %}
+
+<div class="kv-policy-note" role="note" aria-label="Privacy policy">
+  <span><strong>Privacy policy:</strong> every memory requires explicit user approval. Passwords, API keys, tokens &amp; secrets are NEVER stored. Sensitive personal information is never stored silently. Unapproved items are visible here for review but excluded from DARCKCHAT GPT retrieval.</span>
+  <span class="tag {{ 'tag-ok' if sm_stats.fts_enabled else 'tag-warn' }}">{{ 'FTS5 INDEX ON' if sm_stats.fts_enabled else 'LIKE FALLBACK' }} · SCHEMA v{{ sm_stats.schema_version or 0 }}</span>
+</div>
+
+<section class="grid grid-4">
+  {{ stat_card("Stored Memories", total_items, "records", "Every record inspectable here", "memory", "DB", "tag-info") }}
+  {{ stat_card("Retrievable", retrievable, "approved", (sm_stats.pinned_items or 0)|string ~ " pinned anchors", "shield", "GPT READY", "tag-ok") }}
+  {{ stat_card("Quarantined", quarantined, "review", "Unapproved / excluded from recall", "info", "REVIEW", "tag-warn" if quarantined else "tag-ok") }}
+  {{ stat_card("Projects / Links", (sm_stats.by_scope is defined and sm_stats.by_scope.project or 0)|string ~ ' / ' ~ (sm_stats.relationships_count or 0)|string, "", (sm_stats.expired_items or 0)|string ~ " expired · " ~ (sm_stats.history_entries or 0)|string ~ " history", "layers", "LIVE", "tag-ok") }}
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="tabs" id="smScopeFilter">
+      <button type="button" class="chip active" data-scope="all">All</button>
+      <button type="button" class="chip" data-scope="user">User</button>
+      <button type="button" class="chip" data-scope="project">Project</button>
+      <button type="button" class="chip" data-scope="conversation">Conversation</button>
+    </div>
+    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+      <select class="select" id="smCategoryFilter" aria-label="Filter by category" style="width:auto;">
+        <option value="all">All categories</option>
+        {% for c in memory_status.categories or [] %}
+        <option value="{{ c.category }}">{{ c.category }} ({{ c.count }})</option>
+        {% endfor %}
+      </select>
+      <select class="select" id="smProjectFilter" aria-label="Filter by project" style="width:auto;">
+        <option value="all">All projects</option>
+        {% for p in memory_status.projects or [] %}
+        <option value="{{ p.project }}">{{ p.project }} ({{ p.count }})</option>
+        {% endfor %}
+      </select>
+      <label class="kv-check" title="Show only approved, privacy-screened memories">
+        <input type="checkbox" id="smOnlyRetrievable"> Retrievable only
+      </label>
+      <label class="kv-check" title="Minimum effective importance score">
+        Min importance <input type="range" id="smMinImportance" min="0" max="95" value="0" style="width:90px;">
+        <span class="mono" id="smMinImportanceVal" style="color:var(--accent-200);">0.00</span>
+      </label>
+      <div class="segmented" role="group" aria-label="Memory view layout">
+        <button type="button" class="seg-btn active" data-sm-view="grid">Grid</button>
+        <button type="button" class="seg-btn" data-sm-view="table">Table</button>
+      </div>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="smSearch" placeholder="Lightweight full-text search…" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-body" id="smGridView">
+    <div class="memory-grid" id="smCards">
+      {% for m in memory_items %}
+      <div class="memory-slot sm-card {% if m.pinned %}pinned{% endif %}" data-sm-id="{{ m.id }}" data-score="{{ (m.effective_importance * 100)|round|int }}">
+        <div class="stat-head">
+          <span class="mono" style="font-size:0.68rem; color:var(--accent-300);">SM-{{ m.id }} · r{{ m.revision }}</span>
+          <span class="tag {{ 'tag-ok' if m.approved and not m.quarantined else 'tag-warn' }}">{{ 'APPROVED' if m.approved and not m.quarantined else 'QUARANTINED' }}</span>
+        </div>
+        <div class="cell-primary" style="font-size:0.83rem;">{{ m.title }}</div>
+        <p style="margin:0; font-size:0.76rem; color:var(--text-secondary); flex:1;">{{ m.content[:170] ~ ('…' if m.content|length > 170 else '') }}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.25rem;">
+          <span class="tag tag-info">{{ m.scope }}</span>
+          <span class="tag tag-demo">{{ m.category }}</span>
+          {% if m.project %}<span class="tag tag-demo">@{{ m.project }}</span>{% endif %}
+        </div>
+        {% if m.is_expired or m.privacy.sensitive_pii_detected or m.quarantined %}
+        <div class="kv-warning">
+          {% if m.quarantined or not m.approved %}NOT APPROVED · excluded from retrieval{% endif %}
+          {% if m.is_expired %} · EXPIRED{% endif %}
+          {% if m.privacy.sensitive_pii_detected %} · SENSITIVE PII ({{ 'acknowledged' if m.privacy.pii_explicitly_allowed else 'NOT ALLOWED' }}){% endif %}
+        </div>
+        {% endif %}
+        <div class="panel-meta">Importance {{ '%.2f'|format(m.effective_importance) }} · {{ m.importance_label }} · {{ 'Pinned' if m.pinned else 'Normal' }}</div>
+        <div class="progress-track"><div class="progress-fill {% if m.effective_importance < 0.45 %}warn{% endif %}" style="width: {{ (m.effective_importance * 100)|round|int }}%"></div></div>
+        <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">
+          <span>{{ 'Expires ' ~ m.expires_at[:10] if m.expires_at else 'No expiry' }}</span>
+          <span style="color:var(--accent-200);">Inspect →</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel-body flush hidden" id="smTableView">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Title</th><th>Scope</th><th>Category</th><th>Importance</th><th>Approval</th><th>Expires</th><th>Action</th></tr>
+        </thead>
+        <tbody id="smTableBody">
+          {% for m in memory_items %}
+          <tr data-sm-id="{{ m.id }}">
+            <td class="mono" style="color:var(--accent-300);">SM-{{ m.id }}</td>
+            <td class="cell-primary">{{ m.title }}</td>
+            <td>{{ m.scope }}</td>
+            <td><span class="tag tag-info">{{ m.category }}</span></td>
+            <td class="mono">{{ '%.2f'|format(m.effective_importance) }} <span style="color:var(--text-muted);">{{ m.importance_label }}</span></td>
+            <td><span class="tag {{ 'tag-ok' if m.approved and not m.quarantined else 'tag-warn' }}">{{ 'APPROVED' if m.approved and not m.quarantined else 'QUARANTINED' }}</span></td>
+            <td class="mono" style="font-size:0.68rem;">{{ m.expires_at[:10] if m.expires_at else 'never' }}</td>
+            <td><button type="button" class="btn btn-sm btn-ghost sm-inspect" data-sm-id="{{ m.id }}">Inspect</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="empty-state hidden" id="smEmptyState">No memories match the current filters. Create one with “New Memory”.</div>
+</section>
+
+{# Create / Edit Memory Modal #}
+<div class="modal-backdrop" id="smEditorModal" role="dialog" aria-modal="true" aria-label="Memory editor">
+  <div class="modal-dialog" style="max-width:720px; max-height:90vh; overflow-y:auto;">
+    <div class="drawer-header">
+      <div>
+        <div class="page-eyebrow" id="smEditorEyebrow">Shadow Memory</div>
+        <h2 class="panel-title" id="smEditorTitle">New Memory</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" id="smEditorCloseBtn" aria-label="Close editor">✕</button>
+    </div>
+    <form id="smEditorForm" class="kv-form">
+      <div class="kv-form-grid">
+        <label class="kv-field kv-span-2">Title <input class="input" name="title" required maxlength="240"></label>
+        <label class="kv-field">Scope
+          <select class="select" name="scope">
+            <option value="user">user</option>
+            <option value="project">project</option>
+            <option value="conversation">conversation</option>
+          </select>
+        </label>
+        <label class="kv-field">Category <input class="input" name="category" value="note" list="smCategoryHints"></label>
+        <label class="kv-field">Project <input class="input" name="project" placeholder="required for project scope"></label>
+        <label class="kv-field">Session ID <input class="input" name="session_id" placeholder="conversation / session"></label>
+        <label class="kv-field">Tags (comma-separated) <input class="input" name="tags" placeholder="preferences, architecture"></label>
+        <label class="kv-field">Importance (0.00–1.00) <input class="input" type="number" name="importance" min="0" max="1" step="0.05" value="0.50"></label>
+        <label class="kv-field">Retention policy
+          <select class="select" name="retention_policy">
+            <option value="ttl">ttl (expires)</option>
+            <option value="session">session</option>
+            <option value="permanent">permanent</option>
+          </select>
+        </label>
+        <label class="kv-field">TTL days <input class="input" type="number" name="ttl_days" min="0" max="3650" value="90"></label>
+        <label class="kv-field kv-span-2">Content <textarea class="textarea" name="content" rows="6" required></textarea></label>
+        <label class="kv-field">Approved by (required) <input class="input" name="approved_by" required placeholder="explicit user identity"></label>
+        <label class="kv-field">Approval note <input class="input" name="note" placeholder="why this memory is approved"></label>
+        <label class="kv-field kv-span-2 kv-check">
+          <input type="checkbox" name="allow_sensitive_pii"> I explicitly approve storing sensitive personal information in this memory
+        </label>
+        <label class="kv-field kv-span-2">PII acknowledgment note <input class="input" name="pii_acknowledgment_note" placeholder="required only when sensitive PII is present"></label>
+      </div>
+      <datalist id="smCategoryHints">
+        <option value="preference"><option value="project"><option value="conversation_summary"><option value="context"><option value="fact"><option value="task"><option value="note">
+      </datalist>
+      <p class="kv-hint"><strong>Privacy gate:</strong> passwords, API keys, access tokens, private keys and other secrets are rejected automatically. Sensitive personal information is rejected unless explicitly acknowledged above. Every memory is inspectable in this dashboard.</p>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn btn-sm btn-ghost" id="smEditorCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-sm" id="smEditorSubmitBtn">Save Memory</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="application/json" id="smInitialData">{{ {"status": memory_status, "items": memory_items}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/shadow-memory.js') }}" defer></script>
+{% endblock %}

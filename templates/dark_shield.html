@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import demo_banner, page_header %}
+
+{% block content %}
+{% call page_header(
+  "Security Posture · Preview",
+  "Dark Shield",
+  "Policy control surface, illustrative posture ring, and severity-filterable audit rule table."
+) %}
+  <button type="button" class="btn btn-primary js-toast-btn" data-toast="Preview only: policy toggles update UI posture simulation locally.">{{ icon('shield', 15) }} Verify Checklist</button>
+{% endcall %}
+
+{{ demo_banner("Dark Shield security posture, rules, and scores are illustrative simulation elements only. Not a live security scanner.") }}
+
+<section class="grid grid-asymmetric-rev">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('shield', 16) }}
+        <h2 class="panel-title">Simulated Posture Score</h2>
+      </div>
+      <span class="tag tag-demo">Interactive Demo</span>
+    </div>
+    <div class="panel-body">
+      <div class="ring-wrap">
+        <div class="ring-center">
+          <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(168,130,255,0.14)" stroke-width="9"/>
+            <circle id="shieldRingArc" cx="60" cy="60" r="50" fill="none" stroke="url(#shieldGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="25"/>
+            <defs>
+              <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#722ed1"/>
+                <stop offset="100%" stop-color="#c084fc"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-score" id="shieldScoreText">92%</div>
+            <div class="ring-sub">Demo Index</div>
+          </div>
+        </div>
+        <p style="margin: 0.7rem 0 0; font-size: 0.76rem; color: var(--text-muted); text-align: center; max-width: 28ch;">
+          Toggle policy switches on the right to see the illustrative score respond.
+        </p>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('settings', 16) }}
+        <h2 class="panel-title">Guardrail Policy Toggles (UI Preview)</h2>
+      </div>
+      <span class="tag tag-demo">Local Only</span>
+    </div>
+    <div class="panel-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Read-only UI Phase Lock</span>
+          <span class="setting-desc">Prevents unapproved writes until backend auth is designed.</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked class="js-shield-toggle" data-weight="25"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Prompt / Input Sanitization Gate</span>
+          <span class="setting-desc">Placeholder rule for future AI input inspection.</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked class="js-shield-toggle" data-weight="25"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Outbound Network Sandbox</span>
+          <span class="setting-desc">Restricts future connectors to allowlisted sources.</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked class="js-shield-toggle" data-weight="22"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Audit Log Retention Notice</span>
+          <span class="setting-desc">Tracks configuration changes transparently.</span>
+        </div>
+        <label class="switch"><input type="checkbox" checked class="js-shield-toggle" data-weight="20"><span class="switch-track"></span></label>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('filter', 16) }}
+      <h2 class="panel-title">Sample Audit Rules</h2>
+    </div>
+    <div class="tabs" id="shieldFilter">
+      <button type="button" class="chip active" data-filter="all">All</button>
+      <button type="button" class="chip" data-filter="high">High</button>
+      <button type="button" class="chip" data-filter="medium">Medium</button>
+      <button type="button" class="chip" data-filter="low">Low</button>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table" id="shieldTable">
+        <thead>
+          <tr><th>Rule ID</th><th>Policy Description</th><th>Severity</th><th>State (Demo)</th></tr>
+        </thead>
+        <tbody>
+          <tr data-severity="high"><td class="mono cell-primary">DS-001</td><td>Block unauthenticated remote write endpoints</td><td><span class="tag tag-danger">High</span></td><td><span class="tag tag-ok">Ready</span></td></tr>
+          <tr data-severity="high"><td class="mono cell-primary">DS-004</td><td>Enforce strict CSRF protection on future forms</td><td><span class="tag tag-danger">High</span></td><td><span class="tag tag-info">Planned</span></td></tr>
+          <tr data-severity="medium"><td class="mono cell-primary">DS-009</td><td>Escape untrusted HTML before reader rendering</td><td><span class="tag tag-warn">Medium</span></td><td><span class="tag tag-ok">Active UI</span></td></tr>
+          <tr data-severity="low"><td class="mono cell-primary">DS-014</td><td>Display illustrative data disclaimer badge</td><td><span class="tag tag-info">Low</span></td><td><span class="tag tag-ok">Active UI</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/pages.js') }}" defer></script>
+{% endblock %}

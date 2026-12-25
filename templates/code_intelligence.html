@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header, stat_card %}
+
+{% set cs = ci_status or {} %}
+{% set cst = cs.stats or {} %}
+{% set scan = ci_scan or {} %}
+{% set by_lang = scan.by_language or {} %}
+
+{% block content %}
+{% call page_header(
+  "Safe Static Analysis · Phase 08",
+  "Code Intelligence",
+  "Project structure, syntax checking, static analysis, dependency inspection, docs/test generation, and backup-first approval-gated changes."
+) %}
+  <button type="button" class="btn btn-sm btn-primary" id="ciScanBtn">{{ icon('search', 14) }} Refresh Scan</button>
+  <button type="button" class="btn btn-sm" id="ciDepsBtn">Dependencies</button>
+  <button type="button" class="btn btn-sm btn-ghost" id="ciSnapshotBtn">Send Snapshot → Dark Evolution</button>
+{% endcall %}
+
+<div class="kv-policy-note" role="note" aria-label="Code Intelligence safety policy">
+  <span><strong>Safety policy:</strong> untrusted code is <strong>never</strong> executed automatically. File changes follow: <strong>Backup → Diff → User Approval → Apply → Test → Rollback if failed</strong>. Restricted execution allows only <code>python -m unittest</code> and <code>python -m py_compile</code> with explicit approval.</span>
+  <span class="tag tag-ok">NO AUTO-EXEC</span>
+</div>
+
+<section class="grid grid-4">
+  {{ stat_card("Project Files", scan.file_count or 0, "files", (scan.total_lines or 0)|string ~ " total lines", "code", "LIVE", "tag-info") }}
+  {{ stat_card("Python / JS", (by_lang.python or 0)|string ~ " / " ~ (by_lang.javascript or 0)|string, "", (by_lang.html or 0)|string ~ " HTML · " ~ (by_lang.css or 0)|string ~ " CSS · " ~ (by_lang.json or 0)|string ~ " JSON", "layers", "5 LANGS", "tag-ok") }}
+  {{ stat_card("Proposals", cst.pending_proposals or 0, "pending", (cst.applied_proposals or 0)|string ~ " applied · " ~ (cst.rolled_back_proposals or 0)|string ~ " rolled back", "shield", "GATED", "tag-warn" if cst.pending_proposals else "tag-ok") }}
+  {{ stat_card("Change Reports", cst.change_reports or 0, "events", (cst.restricted_executions or 0)|string ~ " approved execs", "activity", "AUDIT", "tag-info") }}
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="page-eyebrow" style="margin-bottom:0.2rem;">READ-ONLY INSPECTOR</div>
+        <h2 class="panel-title" style="margin:0;">Project Files &amp; Analysis</h2>
+      </div>
+      <div style="display:flex; gap:0.4rem; align-items:center;">
+        <input type="text" class="input" id="ciFileFilter" placeholder="Filter path…" style="width:170px;">
+      </div>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Path</th><th>Language</th><th>Lines</th><th>Action</th></tr></thead>
+          <tbody id="ciFilesBody">
+            {% for f in (scan.files or [])[:80] %}
+            <tr>
+              <td class="mono" style="font-size:0.7rem;">{{ f.path }}</td>
+              <td><span class="tag tag-info">{{ f.language }}</span></td>
+              <td class="mono">{{ f.lines }}</td>
+              <td>
+                <button type="button" class="btn btn-sm btn-ghost ci-analyze-file" data-path="{{ f.path }}">Analyze</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="page-eyebrow" style="margin-bottom:0.2rem;">SNIPPET / FILE CHECK</div>
+        <h2 class="panel-title" style="margin:0;">Analyze Code</h2>
+      </div>
+      <select class="select" id="ciSnippetLang" style="width:auto;">
+        <option value="python">Python</option>
+        <option value="javascript">JavaScript</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="json">JSON</option>
+      </select>
+    </div>
+    <div class="panel-body">
+      <textarea class="textarea mono" id="ciSnippetInput" rows="8" placeholder="Paste Python, HTML, CSS, JavaScript, or JSON to analyze safely (never executed)…"></textarea>
+      <div style="display:flex; gap:0.5rem; margin-top:0.6rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-sm btn-primary" id="ciAnalyzeSnippetBtn">Run Static Analysis</button>
+      </div>
+      <div id="ciAnalysisOutput" style="margin-top:0.9rem;"></div>
+    </div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="page-eyebrow" style="margin-bottom:0.2rem;">BACKUP → DIFF → APPROVE → APPLY → TEST → ROLLBACK</div>
+      <h2 class="panel-title" style="margin:0;">Change Proposals &amp; Reports</h2>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost" id="ciRefreshProposalsBtn">Refresh</button>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>File</th><th>Status</th><th>Rationale</th><th>Tests</th><th>Actions</th></tr></thead>
+        <tbody id="ciProposalsBody">
+          {% for p in ci_proposals or [] %}
+          <tr>
+            <td class="mono" style="color:var(--accent-300);">P-{{ p.proposal_id }}</td>
+            <td class="mono" style="font-size:0.7rem;">{{ p.file_path }}</td>
+            <td><span class="tag {{ 'tag-ok' if p.status == 'applied' else ('tag-warn' if p.status in ['pending','rolled_back'] else 'tag-info') }}">{{ p.status|upper }}</span></td>
+            <td>{{ p.rationale or '—' }}</td>
+            <td>{% if p.test_passed is none %}—{% elif p.test_passed %}<span class="tag tag-ok">PASS</span>{% else %}<span class="tag tag-warn">FAIL · ROLLBACK</span>{% endif %}</td>
+            <td>
+              <div style="display:flex; gap:0.25rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-ghost ci-view-prop" data-id="{{ p.proposal_id }}">Diff</button>
+                {% if p.status == 'pending' %}<button type="button" class="btn btn-sm ci-approve-prop" data-id="{{ p.proposal_id }}">Approve</button>{% endif %}
+                {% if p.status == 'approved' %}<button type="button" class="btn btn-sm btn-primary ci-apply-prop" data-id="{{ p.proposal_id }}">Apply</button>{% endif %}
+                {% if p.status == 'applied' %}<button type="button" class="btn btn-sm btn-ghost ci-rollback-prop" data-id="{{ p.proposal_id }}">Rollback</button>{% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="ciProposalsEmpty">No change proposals recorded yet.</div>
+  </div>
+</section>
+
+<script type="application/json" id="ciInitialData">{{ {"scan": ci_scan, "proposals": ci_proposals, "reports": ci_reports}|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/code-intelligence.js') }}" defer></script>
+{% endblock %}

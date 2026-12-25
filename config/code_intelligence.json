@@ -1,0 +1,10 @@
+{
+  "db_path": "data/code_intelligence.db",
+  "backup_dir": "data/backups/code_intel",
+  "max_file_bytes": 524288,
+  "max_scan_files": 400,
+  "execution_timeout_s": 10.0,
+  "require_explicit_approval": true,
+  "supported_extensions": [".py", ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".json"],
+  "ignored_dirs": [".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache", "backups", ".mypy_cache"]
+}

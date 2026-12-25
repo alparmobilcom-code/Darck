@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import demo_banner, page_header %}
+
+{% block content %}
+{% call page_header(
+  "Diagnostics · Live & Sample Streams",
+  "System Logs",
+  "Real structured JSONL logs from Neural Core Engine alongside the preserved Phase 01 UI sample view."
+) %}
+  <div class="segmented" role="group" aria-label="Log source">
+    <button type="button" class="seg-btn active" data-log-source="live">Live Engine</button>
+    <button type="button" class="seg-btn" data-log-source="sample">UI Sample</button>
+  </div>
+  <button type="button" class="btn" id="refreshLiveLogsBtn">{{ icon('activity', 15) }} Refresh</button>
+{% endcall %}
+
+{{ demo_banner("Default tab shows LIVE structured logs from logs/neural_core.jsonl ring buffer. Switch to 'UI Sample' to view the preserved Phase 01 illustrative preview entries.") }}
+
+<section class="panel" id="logsLivePanel">
+  <div class="panel-header">
+    <div class="tabs" id="liveLogLevelFilter">
+      <button type="button" class="chip active" data-level="all">All</button>
+      <button type="button" class="chip" data-level="INFO">INFO</button>
+      <button type="button" class="chip" data-level="WARNING">WARNING</button>
+      <button type="button" class="chip" data-level="ERROR">ERROR</button>
+      <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+    </div>
+    <div class="page-actions">
+      <span class="tag tag-ok">LIVE</span>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="liveLogSearch" placeholder="Search live engine logs…">
+      </div>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="log-list" id="liveLogList">
+      {% for entry in initial_logs %}
+      <div class="log-row">
+        <span class="log-time">{{ entry.timestamp[11:19] }}</span>
+        <span><span class="tag {% if entry.level in ['ERROR', 'CRITICAL'] %}tag-danger{% elif entry.level == 'WARNING' %}tag-warn{% elif entry.level == 'DEBUG' %}tag-info{% else %}tag-ok{% endif %}">{{ entry.level }}</span></span>
+        <span class="log-src">{{ entry.source }}</span>
+        <span class="log-msg">{{ entry.message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="empty-state {% if initial_logs %}hidden{% endif %}" id="liveLogEmptyState">No live log entries match the current filter.</div>
+  </div>
+</section>
+
+<section class="panel hidden" id="logsSamplePanel">
+  <div class="panel-header">
+    <div class="tabs" id="logLevelFilter">
+      <button type="button" class="chip active" data-level="all">All</button>
+      <button type="button" class="chip" data-level="INFO">INFO</button>
+      <button type="button" class="chip" data-level="SIM">SIM</button>
+      <button type="button" class="chip" data-level="WARN">WARN</button>
+      <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-sm" id="exportLogsBtn">{{ icon('download', 14) }} Export Sample JSON</button>
+      <button type="button" class="btn btn-sm" id="clearLogsBtn">{{ icon('trash', 14) }} Clear</button>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="logSearch" placeholder="Search sample entries…">
+      </div>
+      <button type="button" class="btn btn-sm" id="addMockLogBtn">{{ icon('plus', 14) }} Add Test Entry</button>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="log-list" id="logList">
+      <div class="log-row" data-level="INFO"><span class="log-time">20:30:04</span><span><span class="tag tag-ok">INFO</span></span><span class="log-src">ui.shell</span><span class="log-msg">Darck Neural Core Phase 01 template shell rendered.</span></div>
+      <div class="log-row" data-level="DEBUG"><span class="log-time">20:30:05</span><span><span class="tag tag-info">DEBUG</span></span><span class="log-src">ui.tokens</span><span class="log-msg">Loaded CSS variable design system (deep violet / graphite).</span></div>
+      <div class="log-row" data-level="SIM"><span class="log-time">20:30:08</span><span><span class="tag tag-demo">SIM</span></span><span class="log-src">neural.canvas</span><span class="log-msg">Illustrative topology mesh ready (low-RAM DPR cap 1.5x).</span></div>
+      <div class="log-row" data-level="WARN"><span class="log-time">20:30:11</span><span><span class="tag tag-warn">WARN</span></span><span class="log-src">backend.link</span><span class="log-msg">No backend API configured — operating in UI preview mode.</span></div>
+      <div class="log-row" data-level="SIM"><span class="log-time">20:30:15</span><span><span class="tag tag-demo">SIM</span></span><span class="log-src">vault.demo</span><span class="log-msg">Populated 6 sample records for Knowledge Vault inspection UI.</span></div>
+      <div class="log-row" data-level="INFO"><span class="log-time">20:30:19</span><span><span class="tag tag-ok">INFO</span></span><span class="log-src">shield.ui</span><span class="log-msg">Disclaimer banners enabled across all module views.</span></div>
+      <div class="log-row" data-level="DEBUG"><span class="log-time">20:30:22</span><span><span class="tag tag-info">DEBUG</span></span><span class="log-src">ui.storage</span><span class="log-msg">Preference persistence mapped to browser localStorage only.</span></div>
+    </div>
+    <div class="empty-state hidden" id="logEmptyState">No log entries match the current filter.</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/pages.js') }}" defer></script>
+{% endblock %}

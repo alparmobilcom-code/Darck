@@ -1,0 +1,37 @@
+{
+  "db_path": "data/auto_learn.db",
+  "config_file": "config/auto_learn.json",
+  "scheduling_enabled": false,
+  "paused": false,
+  "interval_minutes": 45,
+  "operating_hours_enabled": true,
+  "start_hour": 8,
+  "end_hour": 22,
+  "allowed_weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "max_topics_per_cycle": 2,
+  "require_topic_approval": true,
+  "max_runs_per_day": 12,
+  "max_docs_per_day": 4,
+  "max_requests_per_day": 40,
+  "max_bytes_per_day": 4194304,
+  "max_vault_items_per_day": 40,
+  "max_requests_per_run": 8,
+  "max_bytes_per_run": 1048576,
+  "max_results_per_topic": 5,
+  "min_quality_score": 0.5,
+  "trusted_domains": [
+    "wikipedia.org",
+    "arxiv.org",
+    "docs.python.org",
+    "ietf.org",
+    "w3.org"
+  ]
+}

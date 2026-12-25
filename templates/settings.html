@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import demo_banner, page_header %}
+
+{% block content %}
+{% call page_header(
+  "Interface Preferences · Local Browser",
+  "Settings",
+  "Customize theme palette, 4 GB RAM performance mode, motion reduction, and display preferences. Saved locally in your browser."
+) %}
+  <button type="button" class="btn" id="resetPrefsBtn">{{ icon('trash', 15) }} Reset UI Defaults</button>
+{% endcall %}
+
+{{ demo_banner("Settings on this page control client-side UI presentation only via localStorage. No server config files are modified.") }}
+
+<section class="grid grid-2">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('layers', 16) }}
+        <h2 class="panel-title">Theme Accent Variant</h2>
+      </div>
+      <span class="tag tag-info">Persisted</span>
+    </div>
+    <div class="panel-body">
+      <div class="swatch-grid" id="themeSwatchGrid">
+        <button type="button" class="swatch-btn active" data-theme-choice="violet">
+          <div class="swatch-preview" style="background: linear-gradient(90deg, #09090f 30%, #722ed1 70%, #c084fc 100%);"></div>
+          <span class="swatch-name">Deep Violet (Default)</span>
+        </button>
+        <button type="button" class="swatch-btn" data-theme-choice="obsidian">
+          <div class="swatch-preview" style="background: linear-gradient(90deg, #030305 40%, #5521b5 75%, #9f67ff 100%);"></div>
+          <span class="swatch-name">Obsidian Minimal</span>
+        </button>
+        <button type="button" class="swatch-btn" data-theme-choice="indigo-violet">
+          <div class="swatch-preview" style="background: linear-gradient(90deg, #09090f 30%, #4f46e5 70%, #a5b4fc 100%);"></div>
+          <span class="swatch-name">Indigo Pulse</span>
+        </button>
+      </div>
+
+      <div style="margin-top: 1.2rem;">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Show Illustrative Data Banners</span>
+            <span class="setting-desc">Keep Phase 01 disclaimer bars visible on each view.</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="prefDemoBanner" checked><span class="switch-track"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Collapse Sidebar by Default</span>
+            <span class="setting-desc">Compact icon rail on desktop screens.</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="prefSidebarCollapsed"><span class="switch-track"></span></label>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('cpu', 16) }}
+        <h2 class="panel-title">Performance &amp; Accessibility</h2>
+      </div>
+      <span class="tag tag-ok">4 GB RAM Ready</span>
+    </div>
+    <div class="panel-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Low-Power Mode (4 GB RAM)</span>
+          <span class="setting-desc">Disables glass blur, ambient grid, glows, and heavy canvas motion.</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="prefLowPower"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Reduced Motion</span>
+          <span class="setting-desc">Minimizes UI transitions and pauses neural animation.</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="prefReducedMotion"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Terminal Font Size: <span class="mono" id="prefTermFontVal">12.5px</span></span>
+          <span class="setting-desc">Adjust mock diagnostic console legibility.</span>
+        </div>
+      </div>
+      <input type="range" class="range" id="prefTermFont" min="11" max="16" step="0.5" value="12.5" aria-label="Terminal font size">
+    </div>
+  </article>
+</section>
+
+{% if engine_config %}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('info', 16) }}
+      <h2 class="panel-title">Active Engine Configuration (Read-Only)</h2>
+    </div>
+    <span class="tag tag-ok">LIVE · config/engine.json</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Setting</th><th>Active Value</th></tr></thead>
+        <tbody>
+          <tr><td class="mono cell-primary">environment</td><td class="mono">{{ engine_config.environment }}</td></tr>
+          <tr><td class="mono cell-primary">host : port</td><td class="mono">{{ engine_config.host }}:{{ engine_config.port }}</td></tr>
+          <tr><td class="mono cell-primary">max_workers</td><td class="mono">{{ engine_config.max_workers }} (4 GB RAM profile)</td></tr>
+          <tr><td class="mono cell-primary">log_level</td><td class="mono">{{ engine_config.log_level }}</td></tr>
+          <tr><td class="mono cell-primary">health_check_interval_s</td><td class="mono">{{ engine_config.health_check_interval_s }}s</td></tr>
+          <tr><td class="mono cell-primary">low_memory_threshold_mb</td><td class="mono">{{ engine_config.low_memory_threshold_mb }} MB</td></tr>
+          <tr><td class="mono cell-primary">max_recovery_attempts</td><td class="mono">{{ engine_config.max_recovery_attempts }}</td></tr>
+          <tr><td class="mono cell-primary">log_file</td><td class="mono">{{ engine_config.log_file }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/pages.js') }}" defer></script>
+{% endblock %}

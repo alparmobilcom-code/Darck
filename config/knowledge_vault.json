@@ -1,0 +1,7 @@
+{
+  "db_path": "data/knowledge_vault.db",
+  "backup_dir": "data/backups",
+  "auto_backup_before_migration": true,
+  "duplicate_similarity_threshold": 0.85,
+  "backup_retention_count": 10
+}

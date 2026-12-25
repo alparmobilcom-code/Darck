@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header %}
+
+{% block content %}
+{% call page_header(
+  "Acquisition Engine · Phase 03 Live",
+  "Web Hunter",
+  "Modular public-source discovery engine respecting robots.txt, rate limits, URL validation, and domain policies."
+) %}
+  <button type="button" class="btn" id="whRefreshBtn">{{ icon('activity', 15) }} Refresh</button>
+{% endcall %}
+
+{# Live Summary Metrics #}
+<section class="grid grid-4" aria-label="Web Hunter live status">
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Active Provider</span>
+      <span class="stat-icon">{{ icon('hunter', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="whActiveProvider">{{ (hunter_status.active_provider if hunter_status else 'INACTIVE') | upper }}</span>
+    </div>
+    <div class="stat-foot">
+      <span id="whRobotsState">{% if hunter_status and hunter_status.respect_robots_txt %}robots.txt enforced{% else %}robots.txt off{% endif %}</span>
+      <span class="tag {{ 'tag-ok' if hunter_status else 'tag-warn' }}">{{ 'LIVE' if hunter_status else 'INACTIVE' }}</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Discovered Sources</span>
+      <span class="stat-icon">{{ icon('vault', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="whSourceCount">{{ hunter_status.stats.discovered_sources if hunter_status else 0 }}</span>
+      <span class="stat-unit">stored</span>
+    </div>
+    <div class="stat-foot">
+      <span id="whVerifiedFoot">{{ hunter_status.stats.by_status.get('verified', 0) if hunter_status else 0 }} verified</span>
+      <span class="tag tag-ok">SQLITE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Saved Queries</span>
+      <span class="stat-icon">{{ icon('search', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="whQueryCount">{{ hunter_status.stats.saved_queries if hunter_status else 0 }}</span>
+      <span class="stat-unit">queries</span>
+    </div>
+    <div class="stat-foot">
+      <span id="whHistoryFoot">{{ hunter_status.stats.history_runs if hunter_status else 0 }} search runs</span>
+      <span class="tag tag-info">LIVE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Rate Limit Guard</span>
+      <span class="stat-icon">{{ icon('shield', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="whRateLimit">{{ '%.1f'|format(hunter_status.min_domain_interval_s) if hunter_status else '—' }}</span>
+      <span class="stat-unit">s / domain</span>
+    </div>
+    <div class="stat-foot">
+      <span>Timeout {{ hunter_status.request_timeout_s if hunter_status else '—' }}s · Safe GET only</span>
+      <span class="tag tag-ok">ACTIVE</span>
+    </div>
+  </article>
+</section>
+
+{# Search Runner + Provider / Policy Config #}
+<section class="grid grid-asymmetric">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('search', 16) }}
+        <h2 class="panel-title">Run Public Source Search</h2>
+      </div>
+      <span class="tag tag-ok">Untrusted Data Safe</span>
+    </div>
+    <div class="panel-body">
+      <form id="whSearchForm" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 170px 92px; gap: 0.55rem;">
+          <input type="text" class="input" id="whQueryInput" placeholder="Enter public research topic (e.g. Flask web framework)…" required>
+          <select class="select" id="whProviderSelect" aria-label="Search provider">
+            {% if hunter_status %}
+              {% for p in hunter_status.providers %}
+              <option value="{{ p.name }}" {% if p.name == hunter_status.active_provider %}selected{% endif %} {% if not p.configured %}disabled{% endif %}>
+                {{ p.display_name }}{% if not p.configured %} (unconfigured){% endif %}
+              </option>
+              {% endfor %}
+            {% else %}
+              <option value="wikipedia">Wikipedia API</option>
+            {% endif %}
+          </select>
+          <input type="number" class="input mono" id="whLimitInput" min="1" max="20" value="5" title="Max results" aria-label="Max results">
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
+          <span class="panel-meta">No auth/paywall bypass · Scripts never executed · robots.txt respected</span>
+          <div class="page-actions">
+            <button type="button" class="btn btn-sm" id="whSaveQueryBtn">{{ icon('plus', 14) }} Save Query Only</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="whRunSearchBtn">{{ icon('hunter', 14) }} Discover Sources</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle);">
+        <div class="page-eyebrow" style="margin-bottom: 0.45rem;">Saved Queries</div>
+        <div id="whSavedQueries" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+          <span class="panel-meta">Loading saved queries…</span>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('settings', 16) }}
+        <h2 class="panel-title">Domain &amp; Compliance Policy</h2>
+      </div>
+      <span class="tag tag-ok">Persisted</span>
+    </div>
+    <div class="panel-body">
+      <form id="whPolicyForm" style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <div>
+          <label class="panel-meta" for="whAllowedDomains">Allowed Domains (comma-separated, empty = any public)</label>
+          <input type="text" class="input" id="whAllowedDomains" placeholder="e.g. wikipedia.org, python.org" style="margin-top: 0.25rem;" value="{{ hunter_status.allowed_domains | join(', ') if hunter_status else '' }}">
+        </div>
+        <div>
+          <label class="panel-meta" for="whBlockedDomains">Blocked Domains (comma-separated)</label>
+          <input type="text" class="input" id="whBlockedDomains" placeholder="e.g. example-blocked.com" style="margin-top: 0.25rem;" value="{{ hunter_status.blocked_domains | join(', ') if hunter_status else '' }}">
+        </div>
+        <div class="setting-row" style="padding: 0.3rem 0;">
+          <div class="setting-info">
+            <span class="setting-title">Respect robots.txt</span>
+            <span class="setting-desc">Recommended ON to honor site crawl policies.</span>
+          </div>
+          <label class="switch"><input type="checkbox" id="whRespectRobots" {% if not hunter_status or hunter_status.respect_robots_txt %}checked{% endif %}><span class="switch-track"></span></label>
+        </div>
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-sm">Save Policy</button>
+        </div>
+      </form>
+    </div>
+  </article>
+</section>
+
+{# Discovered Sources Table (All 7 required metadata fields) #}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('vault', 16) }}
+      <h2 class="panel-title">Discovered Public Sources</h2>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+    <div class="page-actions">
+      <div class="tabs" id="whStatusFilter">
+        <button type="button" class="chip active" data-status="all">All</button>
+        <button type="button" class="chip" data-status="verified">Verified</button>
+        <button type="button" class="chip" data-status="robots_disallowed">Robots</button>
+        <button type="button" class="chip" data-status="access_restricted">Restricted</button>
+        <button type="button" class="chip" data-status="domain_filtered">Filtered</button>
+      </div>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="whSourceSearch" placeholder="Filter sources…">
+      </div>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Page Title &amp; URL</th>
+            <th>Domain</th>
+            <th>Retrieved</th>
+            <th>Published</th>
+            <th>Content Type</th>
+            <th>Verification</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="whSourcesBody">
+          <tr><td colspan="7" class="empty-state">No public sources discovered yet. Run a search query above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Search Execution History #}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('clock', 16) }}
+      <h2 class="panel-title">Search History</h2>
+    </div>
+    <span class="tag tag-info">SQLite Audit Log</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Query</th><th>Provider</th><th>Found</th><th>Verified</th><th>Dupes</th><th>Blocked</th><th>Duration</th><th>Status</th></tr>
+        </thead>
+        <tbody id="whHistoryBody">
+          <tr><td colspan="8" class="empty-state">No search runs recorded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/web-hunter.js') }}" defer></script>
+{% endblock %}

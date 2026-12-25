@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import page_header %}
+
+{% block content %}
+{% call page_header(
+  "Document Analysis Engine · Phase 04 Live",
+  "Deep Reader",
+  "Safe multi-format extraction (HTML, TXT, Markdown, PDF, DOCX, JSON, CSV) indexed directly into Knowledge Vault."
+) %}
+  <button type="button" class="btn" id="drRefreshBtn">{{ icon('activity', 15) }} Refresh</button>
+{% endcall %}
+
+{# Live Reader Metrics #}
+<section class="grid grid-4" aria-label="Deep Reader live metrics">
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Vault Documents</span>
+      <span class="stat-icon">{{ icon('vault', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="drDocCount">{{ reader_status.vault.documents_indexed if reader_status else 0 }}</span>
+      <span class="stat-unit">indexed</span>
+    </div>
+    <div class="stat-foot">
+      <span id="drFtsState">{% if reader_status and reader_status.vault.fts_enabled %}FTS5 search ready{% else %}LIKE search fallback{% endif %}</span>
+      <span class="tag tag-ok">SQLITE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Extracted Facts</span>
+      <span class="stat-icon">{{ icon('reader', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="drFactCount">{{ reader_status.vault.facts_extracted if reader_status else 0 }}</span>
+      <span class="stat-unit">facts</span>
+    </div>
+    <div class="stat-foot">
+      <span>Source &amp; page attributed</span>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Summarizer</span>
+      <span class="stat-icon">{{ icon('neural', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" style="font-size: 1.15rem;" id="drSummarizer">{{ (reader_status.summarizer_provider if reader_status else 'INACTIVE') | upper }}</span>
+    </div>
+    <div class="stat-foot">
+      <span id="drAiHint">{% if reader_status and reader_status.ai_available %}AI provider configured{% else %}Honest non-AI fallback{% endif %}</span>
+      <span class="tag {{ 'tag-ok' if reader_status and reader_status.ai_available else 'tag-info' }}">{{ 'AI' if reader_status and reader_status.ai_available else 'LOCAL' }}</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Upload Safety Cap</span>
+      <span class="stat-icon">{{ icon('shield', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value">{{ '%.0f'|format((reader_status.max_file_bytes / 1048576) if reader_status else 5) }}</span>
+      <span class="stat-unit">MB max</span>
+    </div>
+    <div class="stat-foot">
+      <span>7 formats · Never executes files</span>
+      <span class="tag tag-ok">SAFE</span>
+    </div>
+  </article>
+</section>
+
+{# Upload & Paste Analysis Controls + Live Progress #}
+<section class="grid grid-asymmetric">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('reader', 16) }}
+        <h2 class="panel-title">Analyze Document or Paste Content</h2>
+      </div>
+      <div class="tabs" id="drInputModeTabs">
+        <button type="button" class="chip active" data-mode="file">Upload File</button>
+        <button type="button" class="chip" data-mode="text">Paste Text</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <form id="drUploadForm" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div id="drFileInputs" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <input type="file" class="input" id="drFileInput" accept=".html,.htm,.txt,.md,.markdown,.pdf,.docx,.json,.csv" style="padding-top: 6px;">
+          <span class="panel-meta">Supported: HTML, TXT, Markdown, PDF, DOCX, JSON, CSV (max 5 MB, magic-byte &amp; zip-bomb validated).</span>
+        </div>
+
+        <div id="drTextInputs" class="hidden" style="display: flex; flex-direction: column; gap: 0.55rem;">
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 0.5rem;">
+            <input type="text" class="input" id="drTextFilename" placeholder="Filename (e.g. research_notes.md)" value="notes.md">
+            <select class="select" id="drTextFormat" aria-label="Content format">
+              <option value="md">Markdown</option>
+              <option value="txt">TXT</option>
+              <option value="html">HTML</option>
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+            </select>
+          </div>
+          <textarea class="textarea" id="drTextContent" placeholder="Paste untrusted document or webpage text here…" rows="5"></textarea>
+        </div>
+
+        <input type="text" class="input" id="drSourceUrl" placeholder="Optional source URL attribution (e.g. https://example.org/paper)">
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem;">
+          <span class="panel-meta" id="drProgressLabel">Idle · Ready for analysis</span>
+          <button type="submit" class="btn btn-primary btn-sm" id="drSubmitBtn">{{ icon('activity', 14) }} Analyze &amp; Index</button>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="drProgressBar" style="width: 0%"></div>
+        </div>
+      </form>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('info', 16) }}
+        <h2 class="panel-title">Latest Analysis Result</h2>
+      </div>
+      <span class="tag tag-info" id="drResultTag">Waiting</span>
+    </div>
+    <div class="panel-body" id="drResultBox" style="font-size: 0.82rem; color: var(--text-secondary);">
+      Upload a file or paste text to inspect its classification, detected language, summary, keywords, topics, and page-attributed facts.
+    </div>
+  </article>
+</section>
+
+{# Indexed Knowledge Vault Results #}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('vault', 16) }}
+      <h2 class="panel-title">Indexed Documents (Knowledge Vault)</h2>
+      <span class="tag tag-ok">FTS5 / SQLITE</span>
+    </div>
+    <div class="page-actions">
+      <select class="select" id="drFormatFilter" style="width: 115px;" aria-label="Filter by format">
+        <option value="all">All formats</option>
+        <option value="pdf">PDF</option>
+        <option value="docx">DOCX</option>
+        <option value="html">HTML</option>
+        <option value="md">MD</option>
+        <option value="txt">TXT</option>
+        <option value="json">JSON</option>
+        <option value="csv">CSV</option>
+      </select>
+      <div class="search-wrap">
+        {{ icon('search', 14) }}
+        <input type="text" class="input" id="drVaultSearch" placeholder="Full-text search vault…">
+      </div>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Title &amp; Source</th><th>Format</th><th>Class</th><th>Lang</th><th>Keywords</th><th>Facts</th><th>Action</th></tr>
+        </thead>
+        <tbody id="drDocsBody">
+          <tr><td colspan="7" class="empty-state">No documents indexed yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Processing History #}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('clock', 16) }}
+      <h2 class="panel-title">Processing History</h2>
+    </div>
+    <span class="tag tag-info">Audit Log</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Filename</th><th>Format</th><th>Status</th><th>Summarizer</th><th>Duration</th><th>Message</th></tr>
+        </thead>
+        <tbody id="drHistoryBody">
+          <tr><td colspan="6" class="empty-state">No processing runs yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/deep-reader.js') }}" defer></script>
+{% endblock %}

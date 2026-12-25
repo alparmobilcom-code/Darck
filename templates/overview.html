@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import demo_banner, page_header, stat_card %}
+
+{% block content %}
+{% call page_header(
+  "Command Center · Phase 02 Live Core",
+  "Overview",
+  "Live Neural Core Engine telemetry paired with Phase 01 subsystem views and illustrative future-module previews."
+) %}
+  <button type="button" class="btn" id="runHealthCheckBtn">{{ icon('activity', 15) }} Run Health Check</button>
+  <a href="{{ url_for('neural_core') }}" class="btn btn-primary">{{ icon('neural', 15) }} Open Neural Core</a>
+  <a href="{{ url_for('settings') }}" class="btn">{{ icon('settings', 15) }} Display Settings</a>
+{% endcall %}
+
+{{ demo_banner("The top 4 Engine cards, Live Module Matrix, System Logs (Live tab), and topbar status chip show REAL Phase 02 runtime data. Other future-phase panels (vault counts, learning curve, source watchlist) remain clearly marked DEMO/ILLUSTRATIVE.") }}
+
+{# Real Live Engine Status Cards #}
+<section class="grid grid-4" aria-label="Live neural core engine status">
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Neural Core Engine</span>
+      <span class="stat-icon">{{ icon('neural', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="liveEngineState">{{ engine_status.engine.state | upper }}</span>
+    </div>
+    <div class="stat-foot">
+      <span id="liveEngineUptime">Uptime {{ engine_status.health.uptime_s | int }}s · {{ engine_status.health.thread_count }} threads</span>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Host System RAM</span>
+      <span class="stat-icon">{{ icon('cpu', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="liveRamValue">{{ '%.1f'|format(engine_status.health.memory_used_percent) if engine_status.health.memory_used_percent is not none else 'N/A' }}</span>
+      <span class="stat-unit" id="liveRamUnit">{% if engine_status.health.memory_used_percent is not none %}%{% endif %}</span>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="liveRamBar" style="width: {{ engine_status.health.memory_used_percent | int if engine_status.health.memory_used_percent is not none else 0 }}%"></div>
+    </div>
+    <div class="stat-foot">
+      <span id="liveRamFoot">
+        {% if engine_status.health.memory_available_mb is not none %}{{ engine_status.health.memory_available_mb | int }} MB free{% endif %}
+        {% if engine_status.health.process_rss_mb is not none %} · App {{ '%.1f'|format(engine_status.health.process_rss_mb) }} MB{% endif %}
+      </span>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Operational Modules</span>
+      <span class="stat-icon">{{ icon('layers', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="liveModOperational">{{ engine_status.modules.summary.operational }}</span>
+      <span class="stat-unit">/ {{ engine_status.modules.summary.total }} slots</span>
+    </div>
+    <div class="stat-foot">
+      <span id="liveModFoot">{{ engine_status.modules.summary.inactive }} inactive · {{ engine_status.modules.summary.unavailable }} unavailable</span>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Scheduler Tasks</span>
+      <span class="stat-icon">{{ icon('clock', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="liveTaskCount">{{ engine_status.scheduler.active_count }}</span>
+      <span class="stat-unit">active</span>
+    </div>
+    <div class="stat-foot">
+      <span id="liveTaskFoot">{{ engine_status.scheduler.total_executed }} runs · {{ engine_status.scheduler.total_failed }} errors</span>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+  </article>
+</section>
+
+{# Real Registered Engine Modules Matrix #}
+<section class="panel" aria-label="Live registered module status">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('cpu', 16) }}
+      <h2 class="panel-title">Live Module Registry</h2>
+      <span class="tag tag-ok">Real Status</span>
+    </div>
+    <a href="{{ url_for('neural_core') }}" class="btn btn-sm">Manage Modules</a>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Module</th><th>Category</th><th>Target Phase</th><th>Status</th><th>Detail</th></tr>
+        </thead>
+        <tbody id="liveModuleSummaryBody">
+          {% for mod in engine_status.modules['items'] %}
+          <tr>
+            <td class="cell-primary">{{ mod.display_name }}</td>
+            <td class="mono">{{ mod.category }}</td>
+            <td class="mono">Phase {{ mod.phase }}</td>
+            <td>
+              <span class="tag {% if mod.state == 'operational' %}tag-ok{% elif mod.state in ['degraded', 'starting', 'stopping'] %}tag-warn{% elif mod.state == 'failed' %}tag-danger{% elif mod.state == 'unavailable' %}tag-demo{% else %}tag-info{% endif %}">
+                {{ mod.state | upper }}
+              </span>
+            </td>
+            <td style="font-size: 0.75rem; color: var(--text-muted);">{{ mod.last_error or mod.disabled_reason or (mod.health.message if mod.health else '—') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Central Neural Visualization + Knowledge Statistics #}
+<section class="grid grid-asymmetric">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('neural', 16) }}
+        <h2 class="panel-title">Neural Core Visualization</h2>
+        <span class="tag tag-demo">Illustrative</span>
+      </div>
+      <div class="page-actions">
+        <div class="segmented" role="group" aria-label="Topology mode">
+          <button type="button" class="seg-btn active" data-topology="mesh">Mesh</button>
+          <button type="button" class="seg-btn" data-topology="flow">Flow</button>
+          <button type="button" class="seg-btn" data-topology="lattice">Lattice</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-icon" id="canvasToggleBtn" title="Pause or resume animation" aria-label="Pause or resume neural canvas">
+          {{ icon('pause', 14) }}
+        </button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="neural-stage" id="neuralStage">
+        <canvas id="neuralCanvas" data-mode="mesh" data-nodes="26" aria-label="Interactive animated neural node network visualization"></canvas>
+        <div class="neural-hud top-left">
+          <span>MODE: <strong id="hudMode">CORE MESH</strong></span>
+          <span>NODES: <strong id="hudNodes">26</strong> · DEMO TOPOLOGY</span>
+        </div>
+        <div class="neural-hud top-right">
+          <span>STATE: <strong id="hudState">ACTIVE</strong></span>
+          <span>RENDER: <strong>CANVAS 2D · LOW RAM</strong></span>
+        </div>
+        <div class="neural-hud bottom-left">
+          <span>Hover a node to inspect mock cluster metadata</span>
+        </div>
+        <div class="neural-hud bottom-right">
+          <span>Illustrative visual only</span>
+        </div>
+        <div class="neural-tooltip" id="neuralTooltip"></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('vault', 16) }}
+        <h2 class="panel-title">Knowledge Statistics</h2>
+      </div>
+      <span class="tag tag-demo">Demo Counts</span>
+    </div>
+    <div class="panel-body">
+      <div class="stat-list">
+        <div class="stat-list-item">
+          <div class="stat-list-head">
+            <span class="stat-list-name">Technical Documents</span>
+            <span class="stat-list-val">540 units · 38%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width: 38%"></div></div>
+        </div>
+        <div class="stat-list-item">
+          <div class="stat-list-head">
+            <span class="stat-list-name">Code Repositories &amp; Snippets</span>
+            <span class="stat-list-val">412 units · 29%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill secondary" style="width: 29%"></div></div>
+        </div>
+        <div class="stat-list-item">
+          <div class="stat-list-head">
+            <span class="stat-list-name">Web Intel Captures</span>
+            <span class="stat-list-val">284 units · 20%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill ok" style="width: 20%"></div></div>
+        </div>
+        <div class="stat-list-item">
+          <div class="stat-list-head">
+            <span class="stat-list-name">Shadow Memory Traces</span>
+            <span class="stat-list-val">184 units · 13%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill warn" style="width: 13%"></div></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle); display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem;">
+        <div>
+          <div class="panel-meta">EST. MOCK INDEX</div>
+          <div class="mono" style="font-size: 1rem; color: var(--text-primary); margin-top: 2px;">142.8 MB</div>
+        </div>
+        <div>
+          <div class="panel-meta">LAST UI SNAPSHOT</div>
+          <div class="mono" style="font-size: 1rem; color: var(--accent-200); margin-top: 2px;">Static v0.1</div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+{# Learning Activity + Activity History #}
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('activity', 16) }}
+        <h2 class="panel-title">Learning Activity</h2>
+        <span class="tag tag-demo">Sample Curve</span>
+      </div>
+      <div class="segmented" role="group" aria-label="Learning activity timeframe">
+        <button type="button" class="seg-btn active" data-chart-range="24h">24H</button>
+        <button type="button" class="seg-btn" data-chart-range="7d">7D</button>
+        <button type="button" class="seg-btn" data-chart-range="30d">30D</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="bar-chart" id="learningBarChart" aria-label="Illustrative learning activity bars"></div>
+      <div class="bar-axis" id="learningBarAxis"></div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-top: 0.8rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted);">
+        <span id="learningChartSummary">Illustrative cycle distribution (24-hour preview)</span>
+        <span>Values shown are placeholders only</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('clock', 16) }}
+        <h2 class="panel-title">Activity History</h2>
+      </div>
+      <div class="tabs" id="activityFilter">
+        <button type="button" class="chip active" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="ui">UI</button>
+        <button type="button" class="chip" data-filter="sim">Sim</button>
+      </div>
+    </div>
+    <div class="panel-body tight">
+      <div class="timeline" id="activityTimeline">
+        <div class="timeline-item" data-kind="ui">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-title">Neural visualization initialized in Mesh mode</div>
+            <div class="timeline-sub">Canvas 2D renderer · DPR capped for low-RAM profile</div>
+          </div>
+          <span class="timeline-time">Now</span>
+        </div>
+        <div class="timeline-item" data-kind="sim">
+          <span class="timeline-dot info"></span>
+          <div>
+            <div class="timeline-title">Sample vault index placeholder loaded</div>
+            <div class="timeline-sub">1,420 illustrative entries (static mockup)</div>
+          </div>
+          <span class="timeline-time">-02m</span>
+        </div>
+        <div class="timeline-item" data-kind="sim">
+          <span class="timeline-dot ok"></span>
+          <div>
+            <div class="timeline-title">Dark Shield checklist template verified</div>
+            <div class="timeline-sub">12 sample policy definitions ready for Phase 02</div>
+          </div>
+          <span class="timeline-time">-08m</span>
+        </div>
+        <div class="timeline-item" data-kind="sim">
+          <span class="timeline-dot warn"></span>
+          <div>
+            <div class="timeline-title">Web Hunter target queue running in preview only</div>
+            <div class="timeline-sub">No outbound requests performed in Phase 01</div>
+          </div>
+          <span class="timeline-time">-14m</span>
+        </div>
+        <div class="timeline-item" data-kind="ui">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-title">Design system tokens applied</div>
+            <div class="timeline-sub">Graphite &amp; deep violet palette active</div>
+          </div>
+          <span class="timeline-time">-21m</span>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+{# Source Monitoring #}
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('hunter', 16) }}
+      <h2 class="panel-title">Source Monitoring</h2>
+      <span class="tag tag-demo">Mock Watchlist</span>
+    </div>
+    <div class="tabs" id="sourceFilter">
+      <button type="button" class="chip active" data-filter="all">All</button>
+      <button type="button" class="chip" data-filter="demo">Demo Monitor</button>
+      <button type="button" class="chip" data-filter="paused">Paused</button>
+      <button type="button" class="chip" data-filter="idle">Idle</button>
+    </div>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table" id="sourceTable">
+        <thead>
+          <tr>
+            <th>Source Label</th>
+            <th>Channel Type</th>
+            <th>Cadence (Demo)</th>
+            <th>Sample Items</th>
+            <th>UI State</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-state="demo">
+            <td class="cell-primary">arXiv CS.AI Feed (Sample)</td>
+            <td>Research RSS</td>
+            <td class="mono">Every 6h</td>
+            <td class="mono">128</td>
+            <td><span class="tag tag-demo">Demo Monitor</span></td>
+            <td><a href="{{ url_for('web_hunter') }}" class="btn btn-sm btn-ghost">Inspect</a></td>
+          </tr>
+          <tr data-state="demo">
+            <td class="cell-primary">Python Docs Release Notes (Sample)</td>
+            <td>Documentation</td>
+            <td class="mono">Daily</td>
+            <td class="mono">64</td>
+            <td><span class="tag tag-demo">Demo Monitor</span></td>
+            <td><a href="{{ url_for('deep_reader') }}" class="btn btn-sm btn-ghost">Inspect</a></td>
+          </tr>
+          <tr data-state="idle">
+            <td class="cell-primary">Local Code Archive Placeholder</td>
+            <td>Repository</td>
+            <td class="mono">Manual</td>
+            <td class="mono">412</td>
+            <td><span class="tag tag-info">Idle</span></td>
+            <td><a href="{{ url_for('code_intelligence') }}" class="btn btn-sm btn-ghost">Inspect</a></td>
+          </tr>
+          <tr data-state="paused">
+            <td class="cell-primary">Security Advisory Digest (Sample)</td>
+            <td>Advisory Feed</td>
+            <td class="mono">Every 12h</td>
+            <td class="mono">37</td>
+            <td><span class="tag tag-warn">Paused</span></td>
+            <td><a href="{{ url_for('dark_shield') }}" class="btn btn-sm btn-ghost">Inspect</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Subsystem Module Cards #}
+<section aria-label="Subsystem modules">
+  <div class="page-header" style="padding-bottom: 0.1rem;">
+    <div class="page-title-block">
+      <span class="page-eyebrow">Module Directory</span>
+      <h2 class="panel-title" style="font-size: 1.15rem;">Core Intelligence Views</h2>
+    </div>
+  </div>
+  <div class="grid grid-4" style="margin-top: 0.7rem;">
+    {% set modules = [
+      ('neural_core', 'neural', 'Neural Core', 'Live module registry, task scheduler, event bus & topology preview.', 'LIVE'),
+      ('web_hunter', 'hunter', 'Web Hunter', 'Public-source discovery, robots.txt guard, URL validation & source DB.', 'LIVE'),
+      ('knowledge_vault', 'vault', 'Knowledge Vault', 'Searchable archive with table/grid toggle and detail drawer.', '1,420 Demo'),
+      ('shadow_memory', 'memory', 'Shadow Memory', 'Short-term and episodic slot grid with decay sliders.', 'Slots UI'),
+      ('auto_learn', 'autolearn', 'Auto Learn', 'Learning schedules, cycle queues and intensity preview.', 'Idle'),
+      ('deep_reader', 'reader', 'Deep Reader', '7-format safe extraction, summaries, facts & Knowledge Vault indexing.', 'LIVE'),
+      ('code_intelligence', 'code', 'Code Intelligence', 'Syntax-styled snippet viewer, metrics & static checklist.', 'Viewer'),
+      ('dark_shield', 'shield', 'Dark Shield', 'Posture score ring, policy switches & rule audit table.', 'Sim Rules')
+    ] %}
+    {% for endpoint, ic, title, desc, status in modules %}
+    <a href="{{ url_for(endpoint) }}" class="module-card">
+      <div class="module-card-head">
+        <span class="module-card-icon">{{ icon(ic, 16) }}</span>
+        <span class="tag tag-demo">{{ status }}</span>
+      </div>
+      <div class="module-card-title">{{ title }}</div>
+      <p class="module-card-desc">{{ desc }}</p>
+      <div class="module-card-foot">
+        <span>Open View</span>
+        {{ icon('arrow_right', 14) }}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{# Terminal Panel #}
+<section class="terminal" aria-label="Illustrative diagnostic console">
+  <div class="terminal-bar">
+    <div class="terminal-title">
+      <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>dnc-console · UI Diagnostic Shell (Illustrative)</span>
+    </div>
+    <div class="page-actions">
+      <span class="tag tag-demo">Offline Mock</span>
+      <button type="button" class="btn btn-sm btn-ghost" id="termClearBtn">Clear</button>
+    </div>
+  </div>
+  <div class="terminal-output" id="terminalOutput">
+    <div class="term-line accent">DARCK NEURAL CORE // Phase 01 Frontend Diagnostic Console</div>
+    <div class="term-line dim">[NOTICE] No backend or AI engine connected. Commands affect UI preview only.</div>
+    <div class="term-line dim">Type "help" to list available client-side commands (e.g., status, modules, perf, goto settings).</div>
+  </div>
+  <form class="terminal-input-row" id="terminalForm" autocomplete="off">
+    <label for="terminalInput" class="term-prompt">dnc@ui:~$</label>
+    <input type="text" id="terminalInput" class="term-input" placeholder="Enter UI command (help, status, modules, clear)…" aria-label="Terminal command input">
+    <button type="submit" class="btn btn-sm">Run</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/neural-canvas.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/terminal.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages.js') }}" defer></script>
+{% endblock %}

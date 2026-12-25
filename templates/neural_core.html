@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/ui_macros.html" import demo_banner, page_header, stat_card %}
+
+{% block content %}
+{% call page_header(
+  "Core Engine · Phase 02 Runtime",
+  "Neural Core",
+  "Real module lifecycle management, task scheduler, event bus feed, and lightweight topology visualizer."
+) %}
+  <button type="button" class="btn" id="runHealthCheckBtn">{{ icon('activity', 15) }} Run Health Check</button>
+  <button type="button" class="btn" id="canvasPulseBtn">{{ icon('bolt', 15) }} Trigger Visual Pulse</button>
+  <button type="button" class="btn btn-primary" id="canvasToggleBtn">{{ icon('pause', 15) }} <span id="canvasToggleText">Pause Motion</span></button>
+{% endcall %}
+
+{{ demo_banner("The Registered Modules table, Task Scheduler, and Event Bus below display LIVE Phase 02 engine data. Only the node-graph topology visualization remains a lightweight visual preview.") }}
+
+<section class="grid grid-4">
+  {{ stat_card("Active Visual Nodes", "34", "nodes", "Adjusted by density slider", "neural", "UI", "tag-info", 68) }}
+  {{ stat_card("Topology Mode", "MESH", "", "Core / Flow / Lattice", "layers", "VISUAL", "tag-demo") }}
+  {{ stat_card("Target Frame Cap", "30", "fps", "Tuned for 4 GB RAM", "cpu", "LOW RAM", "tag-ok", 50) }}
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Engine Binding</span>
+      <span class="stat-icon">{{ icon('bolt', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="ncEngineBindingVal">{{ engine_status.engine.state | upper }}</span>
+    </div>
+    <div class="stat-foot">
+      <span id="ncEngineBindingFoot">PID {{ engine_status.health.process_id }} · Up {{ engine_status.health.uptime_s | int }}s</span>
+      <span class="tag tag-ok" id="ncEngineBindingTag">LIVE</span>
+    </div>
+  </article>
+</section>
+
+{# Real Module Registry & Lifecycle Controls #}
+<section class="panel panel-accent" aria-label="Module lifecycle controls">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('layers', 16) }}
+      <h2 class="panel-title">Registered Modules &amp; Lifecycle Controls</h2>
+      <span class="tag tag-ok">LIVE API</span>
+    </div>
+    <span class="panel-meta">Unimplemented future modules are honestly marked UNAVAILABLE</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Module</th><th>State</th><th>Implementation</th><th>Errors / Recovery</th><th>Detail</th><th>Controls</th></tr>
+        </thead>
+        <tbody id="ncModulesBody">
+          {% for mod in engine_status.modules['items'] %}
+          <tr>
+            <td class="cell-primary">{{ mod.display_name }}<div class="panel-meta">{{ mod.name }}</div></td>
+            <td>
+              <span class="tag {% if mod.state == 'operational' %}tag-ok{% elif mod.state in ['degraded', 'starting', 'stopping'] %}tag-warn{% elif mod.state == 'failed' %}tag-danger{% elif mod.state == 'unavailable' %}tag-demo{% else %}tag-info{% endif %}">
+                {{ mod.state | upper }}
+              </span>
+            </td>
+            <td class="mono">{{ 'REAL' if mod.implemented else 'PLANNED' }} · P{{ mod.phase }}</td>
+            <td class="mono">{{ mod.error_count }} / rec {{ mod.recovery_attempts }}</td>
+            <td style="font-size: 0.75rem; color: var(--text-secondary);">{{ mod.last_error or mod.disabled_reason or (mod.health.message if mod.health else mod.description) }}</td>
+            <td style="white-space: nowrap;">
+              {% if not mod.implemented %}
+                <span class="panel-meta">Not Implemented</span>
+              {% elif mod.state == 'operational' %}
+                <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="restart" data-module="{{ mod.name }}">Restart</button>
+                <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="stop" data-module="{{ mod.name }}">Stop</button>
+              {% else %}
+                <button type="button" class="btn btn-sm js-mod-action" data-action="start" data-module="{{ mod.name }}">Start</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# Live Task Scheduler + Event Bus Feed #}
+<section class="grid grid-asymmetric">
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('clock', 16) }}
+        <h2 class="panel-title">Task Scheduler (Active &amp; Recent)</h2>
+      </div>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+    <div class="panel-body flush">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Task Name</th><th>Kind</th><th>State</th><th>Runs</th><th>Last Duration</th></tr></thead>
+          <tbody id="ncTasksBody">
+            <tr><td colspan="5" class="empty-state">Loading live scheduler snapshot…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('activity', 16) }}
+        <h2 class="panel-title">Event Bus Stream</h2>
+      </div>
+      <span class="tag tag-ok">LIVE</span>
+    </div>
+    <div class="panel-body tight">
+      <div class="timeline" id="ncEventsBody">
+        <div class="empty-state">Loading recent internal events…</div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="grid grid-asymmetric">
+  <article class="panel panel-accent">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('neural', 16) }}
+        <h2 class="panel-title">Interactive Topology Stage</h2>
+      </div>
+      <div class="segmented" role="group" aria-label="Neural topology mode">
+        <button type="button" class="seg-btn active" data-topology="mesh">Core Mesh</button>
+        <button type="button" class="seg-btn" data-topology="flow">Signal Flow</button>
+        <button type="button" class="seg-btn" data-topology="lattice">Layered Lattice</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="neural-stage tall" id="neuralStage">
+        <canvas id="neuralCanvas" data-mode="mesh" data-nodes="34"></canvas>
+        <div class="neural-hud top-left">
+          <span>MODE: <strong id="hudMode">CORE MESH</strong></span>
+          <span>NODES: <strong id="hudNodes">34</strong> · DPR CAPPED 1.5x</span>
+        </div>
+        <div class="neural-hud top-right">
+          <span>STATE: <strong id="hudState">ACTIVE</strong></span>
+          <span>TAB-HIDE AUTO-PAUSE: <strong>ON</strong></span>
+        </div>
+        <div class="neural-hud bottom-left"><span>Click or hover any node to inspect placeholder cluster info</span></div>
+        <div class="neural-tooltip" id="neuralTooltip"></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('settings', 16) }}
+        <h2 class="panel-title">Visualizer Controls</h2>
+      </div>
+      <span class="tag tag-demo">Local UI</span>
+    </div>
+    <div class="panel-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-title">Node Density: <span class="mono" id="nodeCountLabel">34</span></span>
+          <span class="setting-desc">Lower counts reduce CPU usage on 4 GB RAM machines.</span>
+        </div>
+      </div>
+      <input type="range" class="range" id="nodeCountRange" min="12" max="48" step="2" value="34" aria-label="Node density">
+
+      <div class="setting-row" style="margin-top: 0.7rem;">
+        <div class="setting-info">
+          <span class="setting-title">Synapse Link Distance: <span class="mono" id="linkDistLabel">135</span>px</span>
+          <span class="setting-desc">Controls visual edge density between nearby nodes.</span>
+        </div>
+      </div>
+      <input type="range" class="range" id="linkDistRange" min="70" max="190" step="5" value="135" aria-label="Link distance">
+
+      <div style="margin-top: 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--border-subtle);">
+        <div class="page-eyebrow" style="margin-bottom: 0.55rem;">Selected Node Placeholder</div>
+        <div id="nodeInspectorBox" style="padding: 0.75rem; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary);">
+          Click a node on the canvas to display illustrative layer metadata.
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('layers', 16) }}
+      <h2 class="panel-title">Architecture Layer Blueprint</h2>
+    </div>
+    <span class="tag tag-demo">Illustrative Spec</span>
+  </div>
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Layer ID</th><th>Role</th><th>Conceptual Nodes</th><th>Precision Note</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono cell-primary">L0 · INPUT</td><td>Signal &amp; document intake normalization</td><td class="mono">64 (Demo)</td><td class="mono">FP16 / Int8 TBD</td><td><span class="tag tag-demo">Blueprint</span></td></tr>
+          <tr><td class="mono cell-primary">L1 · ENCODE</td><td>Semantic chunking &amp; feature mapping</td><td class="mono">128 (Demo)</td><td class="mono">Low-mem profile</td><td><span class="tag tag-demo">Blueprint</span></td></tr>
+          <tr><td class="mono cell-primary">L2 · MEMORY</td><td>Shadow recall &amp; context weighting</td><td class="mono">96 (Demo)</td><td class="mono">Windowed buffer</td><td><span class="tag tag-info">Planned</span></td></tr>
+          <tr><td class="mono cell-primary">L3 · OUTPUT</td><td>Response synthesis &amp; safety filter gate</td><td class="mono">32 (Demo)</td><td class="mono">Dark Shield hook</td><td><span class="tag tag-info">Planned</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/neural-canvas.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/pages.js') }}" defer></script>
+{% endblock %}

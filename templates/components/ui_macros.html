@@ -1,0 +1,46 @@
+{% from "components/icons.html" import icon %}
+
+{% macro demo_banner(text="All metrics, feeds, statuses, and logs displayed below are illustrative Phase 01 UI preview data. No backend service or AI engine is connected yet.") %}
+<div class="demo-banner" role="note" aria-label="Illustrative data notice">
+  <div class="demo-banner-left">
+    {{ icon('info', 15) }}
+    <span><strong>Illustrative Preview</strong> — {{ text }}</span>
+  </div>
+  <span class="tag tag-demo">No Live Backend</span>
+</div>
+{% endmacro %}
+
+{% macro page_header(eyebrow, title, subtitle) %}
+<header class="page-header">
+  <div class="page-title-block">
+    <span class="page-eyebrow">{{ eyebrow }}</span>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{{ subtitle }}</p>
+  </div>
+  {% if caller %}
+  <div class="page-actions">{{ caller() }}</div>
+  {% endif %}
+</header>
+{% endmacro %}
+
+{% macro stat_card(label, value, unit, foot_text, icon_name, tag_text="DEMO", tag_class="tag-demo", progress=None) %}
+<article class="stat-card">
+  <div class="stat-head">
+    <span class="stat-label">{{ label }}</span>
+    <span class="stat-icon">{{ icon(icon_name, 15) }}</span>
+  </div>
+  <div class="stat-value-row">
+    <span class="stat-value">{{ value }}</span>
+    {% if unit %}<span class="stat-unit">{{ unit }}</span>{% endif %}
+  </div>
+  {% if progress is not none %}
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" style="width: {{ progress }}%"></div>
+  </div>
+  {% endif %}
+  <div class="stat-foot">
+    <span>{{ foot_text }}</span>
+    <span class="tag {{ tag_class }}">{{ tag_text }}</span>
+  </div>
+</article>
+{% endmacro %}

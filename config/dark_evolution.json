@@ -1,0 +1,18 @@
+{
+  "db_path": "data/dark_evolution.db",
+  "workspace_dir": "data/evolution_workspace",
+  "backup_dir": "data/backups/dark_evolution",
+  "max_file_bytes": 524288,
+  "max_scan_files": 400,
+  "max_patch_bytes": 262144,
+  "test_timeout_s": 30.0,
+  "max_findings_per_scan": 600,
+  "large_module_lines": 700,
+  "long_function_lines": 80,
+  "high_complexity_threshold": 20,
+  "require_explicit_approval": true,
+  "require_passing_tests": true,
+  "protected_paths": [],
+  "supported_extensions": [".py", ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".json"],
+  "ignored_dirs": [".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache", ".mypy_cache", "data", "logs", "backups"]
+}

@@ -1,0 +1,20 @@
+{
+  "app_name": "DARCK NEURAL CORE",
+  "environment": "local",
+  "host": "127.0.0.1",
+  "port": 5000,
+  "max_workers": 2,
+  "max_task_history": 120,
+  "event_history_size": 200,
+  "log_buffer_size": 300,
+  "log_max_bytes": 2097152,
+  "log_backup_count": 3,
+  "log_level": "INFO",
+  "health_check_interval_s": 15.0,
+  "low_memory_threshold_mb": 512.0,
+  "max_recovery_attempts": 2,
+  "recovery_backoff_s": 0.25,
+  "shutdown_timeout_s": 5.0,
+  "log_file": "logs/neural_core.jsonl",
+  "disabled_modules": []
+}

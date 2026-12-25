@@ -1,0 +1,29 @@
+{
+  "db_path": "data/ascension_chat.db",
+  "upload_dir": "data/ascension_chat_uploads",
+  "max_upload_bytes": 10485760,
+  "max_attachments_per_message": 4,
+  "max_extracted_chars": 16000,
+  "max_history_messages": 24,
+  "max_context_chars": 16000,
+  "max_message_chars": 24000,
+  "default_provider": "local",
+  "default_model": "darck-local-hu",
+  "default_language": "hu",
+  "temperature": 0.7,
+  "max_tokens": 1800,
+  "request_timeout_s": 90.0,
+  "stream_chunk_chars": 18,
+  "stream_delay_ms": 12,
+  "allow_local_fallback": true,
+  "auto_title": true,
+  "integrations": {
+    "knowledge_vault": true,
+    "shadow_memory": true,
+    "oracle": true,
+    "ghost_agent": true,
+    "simulation": true,
+    "vision": true,
+    "voice_ui": true
+  }
+}

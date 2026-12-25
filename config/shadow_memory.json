@@ -1,0 +1,9 @@
+{
+  "db_path": "data/shadow_memory.db",
+  "backup_dir": "data/backups",
+  "auto_backup_before_migration": true,
+  "default_ttl_days": 90,
+  "max_retrieval_items": 12,
+  "related_expansion_limit": 3,
+  "require_explicit_approval": true
+}

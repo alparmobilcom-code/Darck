@@ -12,6 +12,7 @@ import signal
 import sys
 from typing import Optional
 
+from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from ascension_chat.providers import ProviderError
@@ -22,6 +23,10 @@ from dark_evolution.models import MANDATORY_PROTECTED_PATTERNS, ProtectedPathErr
 def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = True) -> Flask:
     """Create and configure the Flask app bound to a NeuralCoreEngine instance."""
     app = Flask(__name__)
+
+    # Load .env on startup so DNC_OPENROUTER_API_KEY / OPENROUTER_API_KEY etc. are
+    # available to the engine, chat service, and model availability checks.
+    load_dotenv()
 
     if engine is None:
         cfg = load_config()
@@ -2463,6 +2468,49 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
         if err:
             return err
         return jsonify(chat.models_payload())
+
+    @app.route("/api/chat/model-availability", methods=["GET"])
+    def api_chat_model_availability():
+        """Report which chat providers/models are configured and available.
+
+        Checks OpenRouter against either DNC_OPENROUTER_API_KEY or
+        OPENROUTER_API_KEY (whichever is set). Never exposes raw API keys.
+        """
+        chat, err = _require_chat()
+        if err:
+            return err
+
+        providers = chat.models_payload().get("providers", [])
+        availability = []
+        for p in providers:
+            pid = p.get("id")
+            configured = bool(p.get("configured"))
+            # Re-derive configured state from env so DNC_/bare OPENROUTER_API_KEY
+            # both count, without exposing the key itself.
+            if pid == "openrouter":
+                key = (
+                    os.environ.get("DNC_OPENROUTER_API_KEY", "")
+                    or os.environ.get("OPENROUTER_API_KEY", "")
+                ).strip()
+                configured = bool(key)
+            availability.append({
+                "id": pid,
+                "label": p.get("label"),
+                "kind": p.get("kind"),
+                "enabled": bool(p.get("enabled")),
+                "requires_api_key": bool(p.get("requires_api_key")),
+                "configured": configured,
+                "available": bool(p.get("available")) or (configured and bool(p.get("enabled"))),
+                "default_model": p.get("default_model"),
+                "models": p.get("models", []),
+            })
+        return jsonify({
+            "ok": True,
+            "default_provider": chat.config.default_provider,
+            "default_model": chat.config.default_model,
+            "free_only": not bool(engine.config.allow_paid_apis),
+            "providers": availability,
+        })
 
     @app.route("/api/chat/voice/status", methods=["GET"])
     def api_chat_voice_status():

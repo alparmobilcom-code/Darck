@@ -46,10 +46,20 @@ class ProviderDelta:
 
 
 def api_key_for(provider: ProviderConfig) -> str:
-    """Resolve an API key from the provider's configured environment variable."""
+    """Resolve an API key from the provider's configured environment variable.
+
+    For OpenRouter, accepts either ``DNC_OPENROUTER_API_KEY`` (DARCK convention)
+    or ``OPENROUTER_API_KEY`` (bare convention) — either one marks the provider
+    as configured.
+    """
     if not provider.api_key_env:
         return ""
-    return os.environ.get(provider.api_key_env, "").strip()
+    key = os.environ.get(provider.api_key_env, "").strip()
+    if not key and provider.api_key_env == "OPENROUTER_API_KEY":
+        key = os.environ.get("DNC_OPENROUTER_API_KEY", "").strip()
+    if not key and provider.api_key_env == "DNC_OPENROUTER_API_KEY":
+        key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    return key
 
 
 def provider_configured(provider: ProviderConfig) -> bool:

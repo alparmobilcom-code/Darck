@@ -151,7 +151,9 @@ def load_config(
             cfg.disabled_modules = [x.strip() for x in disabled_env.split(",") if x.strip()]
 
         # OpenRouter provider credentials (env-only, never from JSON).
-        openrouter_key = os.environ.get("DNC_OPENROUTER_API_KEY")
+        # Accept either DNC_OPENROUTER_API_KEY (prefixed, DARCK convention) or
+        # OPENROUTER_API_KEY (bare convention) — either one marks the provider as configured.
+        openrouter_key = os.environ.get("DNC_OPENROUTER_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
         if openrouter_key is not None and openrouter_key.strip() != "":
             cfg.openrouter_api_key = openrouter_key.strip()
         openrouter_base = os.environ.get("DNC_OPENROUTER_BASE_URL")

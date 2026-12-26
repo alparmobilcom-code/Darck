@@ -196,6 +196,15 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.voice_interface_module, self.context)
 
+        # Phase 02 — Cognitive Architect
+        from cognitive_architect import CognitiveArchitectModule
+        self.cognitive_architect_module = CognitiveArchitectModule(
+            dependencies=lambda: {
+                "engine": self,
+            }
+        )
+        self.registry.register(self.cognitive_architect_module, self.context)
+
         # Phase 18 — Continuous Evaluation
         from continuous_evaluation import ContinuousEvaluationModule
         self.continuous_evaluation_module = ContinuousEvaluationModule(
@@ -292,6 +301,12 @@ class NeuralCoreEngine:
     def voice_interface(self):
         """Return active VoiceService instance if operational, else None."""
         mod = getattr(self, "voice_interface_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def cognitive_architect(self):
+        """Return active CognitiveArchitectService instance if operational, else None."""
+        mod = getattr(self, "cognitive_architect_module", None)
         return mod.service if mod is not None else None
 
     @property

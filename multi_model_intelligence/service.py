@@ -106,12 +106,16 @@ class MultiModelService:
             "allow_paid_models": self.config.allow_paid_models,
             "free_only_default": self.config.default_policy == RoutingPolicy.FREE_ONLY.value,
             "providers": {
-                "openrouter": self.openrouter_adapter is not None,
+                "openrouter": {
+                    "configured": bool(self.config.openrouter_api_key),
+                    "base_url": self.config.openrouter_base_url,
+                },
                 "direct": self.direct_adapter is not None,
                 "ollama": self.ollama_adapter is not None,
             },
             "default_text_model": getattr(self._text_adapter, "default_model", None),
             "default_vision_model": getattr(self._vision_adapter, "default_model", None),
+            "active_model": self.config.active_model,
             "registry": self._registry.to_dict(),
             "usage": self._usage.totals(),
             "config": self.config.to_public_dict(),

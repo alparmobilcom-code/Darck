@@ -98,6 +98,17 @@ _STATUS_TAG_HU: Dict[str, str] = {
     "critical": "Kritikus",
 }
 
+_PROVIDER_HU: Dict[str, str] = {
+    "openrouter": "OpenRouter",
+    "direct": "Közvetlen",
+    "ollama": "Ollama",
+}
+
+_POLICY_HU: Dict[str, str] = {
+    "free_only": "Csak ingyenes",
+    "permissive": "Engedélyezett",
+}
+
 
 class HuFormatter:
     """Hungarian formatter for engine status, module summaries, logs, and UI labels."""
@@ -152,6 +163,50 @@ class HuFormatter:
         if tag is None:
             return "Ismeretlen"
         return _STATUS_TAG_HU.get(tag, tag)
+
+    # -- OpenRouter / model provider status ------------------------------------
+
+    def provider_label_hu(self, provider: Optional[str]) -> str:
+        """Return Hungarian label for a model provider."""
+        if provider is None:
+            return "Ismeretlen"
+        return _PROVIDER_HU.get(provider, provider)
+
+    def policy_label_hu(self, policy: Optional[str]) -> str:
+        """Return Hungarian label for a routing policy."""
+        if policy is None:
+            return "Ismeretlen"
+        return _POLICY_HU.get(policy, policy)
+
+    def format_openrouter_status_hu(self, mm_status: Dict[str, Any]) -> Dict[str, Any]:
+        """Format Multi-Model Intelligence status into Hungarian labels.
+
+        Redacts API keys. Returns connection status, active model, and routing
+        policy in Hungarian for MCC/UI display.
+        """
+        providers = mm_status.get("providers", {})
+        openrouter = providers.get("openrouter", {}) if isinstance(providers.get("openrouter"), dict) else {}
+
+        configured = bool(openrouter.get("configured", False) or mm_status.get("config", {}).get("openrouter_api_key_configured", False))
+        base_url = openrouter.get("base_url", "")
+        allow_paid = bool(mm_status.get("allow_paid_models", False))
+        active_model = mm_status.get("active_model") or mm_status.get("config", {}).get("active_model")
+
+        return {
+            "configured": configured,
+            "connected": configured,
+            "provider_label": self.provider_label_hu("openrouter"),
+            "provider_state_hu": "Konfigurálva" if configured else "Nem konfigurálva",
+            "base_url": base_url,
+            "active_model": active_model or "—",
+            "active_model_label": active_model or "Nincs beállítva",
+            "policy": mm_status.get("policy", "free_only"),
+            "policy_hu": self.policy_label_hu(mm_status.get("policy", "free_only")),
+            "allow_paid": allow_paid,
+            "allow_paid_hu": "Engedélyezett" if allow_paid else "Csak ingyenes",
+            "default_text_model": mm_status.get("default_text_model") or "—",
+            "default_vision_model": mm_status.get("default_vision_model") or "—",
+        }
 
     # -- Status report --------------------------------------------------------
 

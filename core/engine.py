@@ -217,7 +217,13 @@ class NeuralCoreEngine:
 
         # Phase 15 — Multi-Model Intelligence
         from multi_model_intelligence.module import MultiModelIntelligenceModule
-        self.multi_model_intelligence_module = MultiModelIntelligenceModule()
+        from multi_model_intelligence.models import MultiModelConfig
+        mm_cfg = MultiModelConfig(
+            openrouter_api_key=self.config.openrouter_api_key,
+            openrouter_base_url=self.config.openrouter_base_url,
+            allow_paid_models=self.config.allow_paid_apis,
+        )
+        self.multi_model_intelligence_module = MultiModelIntelligenceModule(config=mm_cfg)
         self.registry.register(self.multi_model_intelligence_module, self.context)
 
         # Phase 16 — Vision Intelligence

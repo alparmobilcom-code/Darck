@@ -228,6 +228,7 @@ class MultiModelConfig:
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ollama_base_url: str = "http://127.0.0.1:11434"
     direct_default_provider: Optional[str] = None
+    active_model: Optional[str] = None  # explicit active model override from env
 
     # Resource limits tuned for Windows 10/11 with 4 GB RAM
     max_request_tokens: int = 8192
@@ -259,7 +260,7 @@ class MultiModelConfig:
 
     def to_public_dict(self) -> Dict[str, Any]:
         data = asdict(self)
-        # Never expose raw API keys in public summaries.
+        # Never expose raw OpenRouter API key in public summaries.
         data["openrouter_api_key_configured"] = bool(data.pop("openrouter_api_key", None))
         data["resolved_workspace_dir"] = str(self.resolved_workspace_dir())
         return data

@@ -45,6 +45,13 @@ class CoreConfig:
     # Explicitly disabled implemented modules by name
     disabled_modules: List[str] = field(default_factory=list)
 
+    # OpenRouter provider support (Phase 15 model layer).
+    # All credential values come from DNC_* environment variables — never hard-coded.
+    openrouter_api_key: Optional[str] = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    active_model: Optional[str] = None
+    allow_paid_apis: bool = False  # Free-only policy unless explicitly permitted
+
     def resolved_log_path(self) -> Path:
         p = Path(self.log_file)
         return p if p.is_absolute() else Path(self.base_dir) / p
@@ -84,6 +91,10 @@ class CoreConfig:
     def to_public_dict(self) -> Dict[str, Any]:
         """Return safe, JSON-serializable runtime configuration summary."""
         data = asdict(self)
+        # Never expose raw OpenRouter API key in public summaries.
+        if data.get("openrouter_api_key"):
+            data["openrouter_api_key_configured"] = True
+            data["openrouter_api_key"] = "<REDACTED>"
         data["resolved_log_path"] = str(self.resolved_log_path())
         data["resolved_config_path"] = str(self.resolved_config_path())
         return data
@@ -138,6 +149,20 @@ def load_config(
         disabled_env = os.environ.get("DNC_DISABLED_MODULES")
         if disabled_env is not None:
             cfg.disabled_modules = [x.strip() for x in disabled_env.split(",") if x.strip()]
+
+        # OpenRouter provider credentials (env-only, never from JSON).
+        openrouter_key = os.environ.get("DNC_OPENROUTER_API_KEY")
+        if openrouter_key is not None and openrouter_key.strip() != "":
+            cfg.openrouter_api_key = openrouter_key.strip()
+        openrouter_base = os.environ.get("DNC_OPENROUTER_BASE_URL")
+        if openrouter_base is not None and openrouter_base.strip() != "":
+            cfg.openrouter_base_url = openrouter_base.strip()
+        active_model = os.environ.get("DNC_ACTIVE_MODEL")
+        if active_model is not None and active_model.strip() != "":
+            cfg.active_model = active_model.strip()
+        allow_paid = os.environ.get("DNC_ALLOW_PAID_APIS")
+        if allow_paid is not None and allow_paid.strip() != "":
+            cfg.allow_paid_apis = _coerce_bool(allow_paid)
 
     cfg.validate()
     return cfg

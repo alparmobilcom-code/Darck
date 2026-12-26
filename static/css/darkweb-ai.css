@@ -1,0 +1,286 @@
+/* ============================================================================
+   DARCK ASCENSION — Dark Web AI Theme (darkweb-ai.css)
+   Stark, minimal, near-black void. Hairline borders, sharp 2px corners,
+   tabular numerals, subtle scanlines, crimson alerts, cyan active signal.
+   Reduced-motion safe.
+   ============================================================================ */
+
+:root {
+  --dw-void: #05060a;
+  --dw-panel: #0b0c12;
+  --dw-panel-2: #0f1018;
+  --dw-line: rgba(255, 255, 255, 0.06);
+  --dw-line-bright: rgba(255, 255, 255, 0.14);
+  --dw-text: #cfd3dc;
+  --dw-text-dim: #7a808c;
+  --dw-text-faint: #4a4f5a;
+  --dw-cyan: #00e5ff;
+  --dw-cyan-dim: #0099b3;
+  --dw-crimson: #ff2d55;
+  --dw-crimson-dim: #a81b35;
+  --dw-green: #39ff9f;
+  --dw-amber: #ffc400;
+  --dw-radius: 2px;
+  --dw-font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
+  --dw-font-ui: "Space Grotesk", "Segoe UI", sans-serif;
+}
+
+/* Force the void theme on the shared layout regardless of prior theme */
+html[data-theme],
+html {
+  background-color: var(--dw-void) !important;
+}
+
+body {
+  background-color: var(--dw-void) !important;
+  color: var(--dw-text);
+  font-family: var(--dw-font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---- Hairline borders + sharp 2px corners everywhere ---- */
+.app-shell,
+.sidebar,
+.main-area,
+.topbar,
+.page-content,
+.page-footer,
+.sidebar-backdrop,
+.drawer,
+.drawer-backdrop,
+.modal-dialog,
+.modal-backdrop,
+.toast-container,
+.panel,
+.card,
+.terminal,
+.status-chip,
+.cmd-trigger,
+.btn,
+input,
+textarea,
+select,
+.table,
+table,
+th,
+td {
+  border-radius: var(--dw-radius) !important;
+}
+
+/* ---- Panels / cards: void + hairline ---- */
+.app-shell {
+  background: var(--dw-void);
+  border: 1px solid var(--dw-line);
+}
+
+.sidebar,
+.topbar,
+.page-footer,
+.modal-dialog,
+.drawer {
+  background: var(--dw-panel);
+  border: 1px solid var(--dw-line);
+}
+
+.page-content {
+  background: var(--dw-void);
+}
+
+.card,
+.panel,
+.terminal {
+  background: var(--dw-panel-2);
+  border: 1px solid var(--dw-line);
+}
+
+/* ---- Hairline dividers ---- */
+hr,
+.divider,
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--dw-line);
+  margin: 0;
+}
+
+/* ---- Tabular numerals globally ---- */
+* {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Subtle scanlines overlay (CSS-only, no extra markup) ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+
+/* ---- Active signal: cyan ---- */
+.nav-item.active,
+.mobile-bottom-link.active,
+.status-dot.ok,
+.status-chip .status-dot.ok {
+  color: var(--dw-cyan);
+}
+
+.nav-item.active {
+  border-left: 2px solid var(--dw-cyan);
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), transparent);
+}
+
+.status-dot.ok {
+  background: var(--dw-cyan);
+  box-shadow: 0 0 6px var(--dw-cyan);
+}
+
+/* ---- Crimson alerts ---- */
+.status-dot.warn,
+.status-dot.error,
+.alert-danger,
+.banner-danger,
+.toast-danger {
+  color: var(--dw-crimson);
+  background: var(--dw-crimson);
+  box-shadow: 0 0 6px var(--dw-crimson);
+}
+
+.alert,
+.banner,
+.toast {
+  border: 1px solid var(--dw-line);
+  background: var(--dw-panel-2);
+}
+
+.alert-danger,
+.banner-danger,
+.toast-danger {
+  border-color: var(--dw-crimson-dim);
+  background: rgba(255, 45, 85, 0.06);
+}
+
+/* ---- Buttons ---- */
+.btn {
+  background: var(--dw-panel-2);
+  border: 1px solid var(--dw-line-bright);
+  color: var(--dw-text);
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.btn:hover {
+  background: var(--dw-panel);
+  border-color: var(--dw-cyan-dim);
+  color: var(--dw-cyan);
+}
+
+.btn-primary,
+.btn--primary {
+  background: var(--dw-cyan-dim);
+  border-color: var(--dw-cyan);
+  color: var(--dw-void);
+}
+
+.btn-primary:hover,
+.btn--primary:hover {
+  background: var(--dw-cyan);
+  color: var(--dw-void);
+}
+
+/* ---- Inputs ---- */
+input,
+textarea,
+select {
+  background: var(--dw-panel);
+  border: 1px solid var(--dw-line-bright);
+  color: var(--dw-text);
+  font-family: var(--dw-font-mono);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--dw-cyan);
+  box-shadow: 0 0 0 1px var(--dw-cyan-dim);
+}
+
+/* ---- Scrollbars ---- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--dw-void);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--dw-line-bright);
+  border-radius: var(--dw-radius);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--dw-cyan-dim);
+}
+
+/* ---- Reduced motion support ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body::before {
+    display: none;
+  }
+
+  .status-dot.pulse {
+    animation: none;
+  }
+}
+
+/* ---- Dropdowns ---- */
+.dropdown,
+.dropdown-menu,
+.menu,
+.popover {
+  background: var(--dw-panel);
+  border: 1px solid var(--dw-line-bright);
+  border-radius: var(--dw-radius);
+}
+
+.dropdown-item:hover,
+.menu-item:hover {
+  background: rgba(0, 229, 255, 0.06);
+  color: var(--dw-cyan);
+}
+
+/* ---- Focus rings ---- */
+:focus-visible {
+  outline: 1px solid var(--dw-cyan);
+  outline-offset: 2px;
+}
+
+/* ---- Utility: monospace tabular ---- */
+.mono,
+code,
+kbd,
+pre {
+  font-family: var(--dw-font-mono);
+  font-variant-numeric: tabular-nums;
+}

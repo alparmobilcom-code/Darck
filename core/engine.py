@@ -164,6 +164,16 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.ghost_agent_module, self.context)
 
+        # Phase 04 — Dark Autonomy extends Ghost Agent and Task Scheduler
+        from dark_autonomy import DarkAutonomyModule
+        self.dark_autonomy_module = DarkAutonomyModule(
+            dependencies=lambda: {
+                "ghost_agent": self.ghost_agent,
+                "scheduler": self.scheduler,
+            }
+        )
+        self.registry.register(self.dark_autonomy_module, self.context)
+
         # Phase 14 — DARCK Ascension Simulation Engine
         from simulation_engine.module import SimulationEngineModule
         self.simulation_engine_module = SimulationEngineModule(
@@ -336,6 +346,12 @@ class NeuralCoreEngine:
     def ghost_agent(self):
         """Return active GhostAgentService instance if operational, else None."""
         mod = getattr(self, "ghost_agent_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_autonomy(self):
+        """Return active AutonomyService instance if operational, else None."""
+        mod = getattr(self, "dark_autonomy_module", None)
         return mod.service if mod is not None else None
 
     @property

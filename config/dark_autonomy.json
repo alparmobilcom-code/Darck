@@ -1,0 +1,10 @@
+{
+  "config_file": "config/dark_autonomy.json",
+  "db_path": "data/dark_autonomy.db",
+  "max_steps_per_workflow": 24,
+  "max_step_retries": 3,
+  "max_background_tasks": 50,
+  "approval_required_for_destructive": true,
+  "approval_required_for_external": true,
+  "command_timeout_s": 30
+}

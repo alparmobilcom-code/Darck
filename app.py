@@ -1,5 +1,5 @@
 """
-DARCK NEURAL CORE — Flask Application & Phase 02 Neural Core Engine Integration
+DARCK ASCENSION — Flask Application & Phase 02 Neural Core Engine Integration
 Preserves all Phase 01 frontend views and wires real NeuralCoreEngine telemetry & controls.
 """
 
@@ -15,7 +15,7 @@ from typing import Optional
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from ascension_chat.providers import ProviderError
-from core import NeuralCoreEngine, load_config
+from core import NeuralCoreEngine, load_config, save_config
 from dark_evolution.models import MANDATORY_PROTECTED_PATTERNS, ProtectedPathError
 
 
@@ -254,6 +254,46 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
         status_code = 200 if result.get("ok") else (404 if result.get("state") == "missing" else 409)
         return jsonify(result), status_code
 
+    # ------------------------------------------------------------------
+    # Phase 12 Module enable/disable toggles (Master Control Center)
+    # ------------------------------------------------------------------
+
+    @app.route("/api/engine/modules/<name>/enable", methods=["POST"])
+    def api_module_enable(name: str):
+        """Enable a module by removing it from disabled_modules config."""
+        cfg = engine.config
+        if name in cfg.disabled_modules:
+            cfg.disabled_modules.remove(name)
+        try:
+            save_config(cfg, cfg.resolved_config_path())
+        except Exception as exc:
+            return jsonify({"ok": False, "module": name, "error": f"Failed to save config: {exc}"}), 500
+        # Re-start the module if engine is running
+        if engine.is_running:
+            result = engine.start_module(name, attempt_recovery=True)
+            return jsonify({"ok": True, "module": name, "enabled": True, "started": result.get("ok", False), "state": result.get("state")})
+        return jsonify({"ok": True, "module": name, "enabled": True, "started": False})
+
+    @app.route("/api/engine/modules/<name>/disable", methods=["POST"])
+    def api_module_disable(name: str):
+        """Disable a module by adding it to disabled_modules config."""
+        rec = engine.registry.get_module(name)
+        if rec is None:
+            return jsonify({"ok": False, "module": name, "error": "Module not found."}), 404
+        if rec.get("state") == "unavailable":
+            return jsonify({"ok": False, "module": name, "error": "Module is unavailable."}), 409
+        if name not in cfg.disabled_modules:
+            cfg.disabled_modules.append(name)
+        try:
+            save_config(cfg, cfg.resolved_config_path())
+        except Exception as exc:
+            return jsonify({"ok": False, "module": name, "error": f"Failed to save config: {exc}"}), 500
+        # Stop the module if it's running
+        if engine.is_running and rec.get("state") in ("operational", "degraded"):
+            result = engine.stop_module(name, reason="Disabled by operator")
+            return jsonify({"ok": True, "module": name, "enabled": False, "stopped": result.get("ok", False), "state": result.get("state")})
+        return jsonify({"ok": True, "module": name, "enabled": False, "stopped": False})
+
     @app.route("/api/engine/tasks", methods=["GET"])
     def api_engine_tasks():
         return jsonify(engine.get_tasks())
@@ -287,6 +327,38 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
     @app.route("/api/engine/config", methods=["GET"])
     def api_engine_config():
         return jsonify(engine.config.to_public_dict())
+
+    @app.route("/api/engine/mcc-readouts", methods=["GET"])
+    def api_mcc_readouts():
+        """Phase 12 MCC readouts: low-RAM CPU/RAM + active model telemetry."""
+        health = engine.health_monitor.last_snapshot()
+        health_dict = health.to_dict() if health else {}
+
+        mm = engine.multi_model_intelligence
+        model_readouts = {}
+        if mm is not None:
+            mm_status = mm.status()
+            model_readouts = {
+                "default_text_model": mm_status.get("default_text_model"),
+                "default_vision_model": mm_status.get("default_vision_model"),
+                "free_only_default": mm_status.get("free_only_default"),
+                "allow_paid_models": mm_status.get("allow_paid_models"),
+                "providers": mm_status.get("providers", {}),
+                "registry_count": mm_status.get("registry", {}).get("count", 0),
+            }
+
+        return jsonify({
+            "ok": True,
+            "health": health_dict,
+            "ram": {
+                "total_mb": health_dict.get("memory_total_mb"),
+                "available_mb": health_dict.get("memory_available_mb"),
+                "used_percent": health_dict.get("memory_used_percent"),
+                "process_rss_mb": health_dict.get("process_rss_mb"),
+                "low_memory_warning": health_dict.get("low_memory_warning"),
+            },
+            "models": model_readouts,
+        })
 
     # ------------------------------------------------------------------
     # Phase 12 Oracle Engine cognitive decision-support APIs

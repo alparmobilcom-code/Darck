@@ -81,6 +81,36 @@
       <span class="tag tag-ok">LIVE</span>
     </div>
   </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Host RAM (Low-RAM Watch)</span>
+      <span class="stat-icon">{{ icon('cpu', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="mccRamTotal">N/A</span>
+      <span class="stat-unit">MB</span>
+    </div>
+    <div class="stat-foot">
+      <span id="mccRamUsed">— used · </span>
+      <span id="mccRamAvail">— available</span>
+      <span id="mccRamWarning" class="tag tag-warn" style="display:none;">LOW RAM</span>
+    </div>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-head">
+      <span class="stat-label">Active Model</span>
+      <span class="stat-icon">{{ icon('neural', 15) }}</span>
+    </div>
+    <div class="stat-value-row">
+      <span class="stat-value" id="mccModelText">—</span>
+    </div>
+    <div class="stat-foot">
+      <span id="mccModelVision">Vision: —</span>
+      <span id="mccModelPolicy">—</span>
+    </div>
+  </article>
 </section>
 
 {# Real Registered Engine Modules Matrix #}

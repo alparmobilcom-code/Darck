@@ -105,6 +105,50 @@
     }
   }
 
+  function updateMccReadouts(readouts) {
+    var ramTotal = document.getElementById('mccRamTotal');
+    var ramUsed = document.getElementById('mccRamUsed');
+    var ramAvail = document.getElementById('mccRamAvail');
+    var ramWarn = document.getElementById('mccRamWarning');
+    var modelText = document.getElementById('mccModelText');
+    var modelVision = document.getElementById('mccModelVision');
+    var modelPolicy = document.getElementById('mccModelPolicy');
+
+    if (!readouts) return;
+
+    var ram = readouts.ram || {};
+    var models = readouts.models || {};
+
+    if (ramTotal) {
+      ramTotal.textContent = ram.total_mb !== null && ram.total_mb !== undefined
+        ? Math.round(ram.total_mb).toLocaleString()
+        : 'N/A';
+    }
+    if (ramUsed) {
+      ramUsed.textContent = ram.used_percent !== null && ram.used_percent !== undefined
+        ? ram.used_percent.toFixed(1) + '% used · '
+        : '— used · ';
+    }
+    if (ramAvail) {
+      ramAvail.textContent = ram.available_mb !== null && ram.available_mb !== undefined
+        ? Math.round(ram.available_mb).toLocaleString() + ' MB available'
+        : '— available';
+    }
+    if (ramWarn) {
+      ramWarn.style.display = ram.low_memory_warning === true ? 'inline' : 'none';
+    }
+
+    if (modelText) {
+      modelText.textContent = models.default_text_model || '—';
+    }
+    if (modelVision) {
+      modelVision.textContent = 'Vision: ' + (models.default_vision_model || '—');
+    }
+    if (modelPolicy) {
+      modelPolicy.textContent = models.free_only_default ? 'Free-only policy' : 'Paid models allowed';
+    }
+  }
+
   function updateNeuralCorePage(status) {
     var modBody = document.getElementById('ncModulesBody');
     if (modBody && status.modules && Array.isArray(status.modules.items)) {
@@ -270,6 +314,15 @@
         var label = document.getElementById('liveEngineChipText');
         if (label) label.textContent = 'ENGINE: UNREACHABLE';
       });
+    fetch('/api/engine/mcc-readouts')
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (readouts) {
+        updateMccReadouts(readouts);
+      })
+      .catch(function () {});
     fetchTasksAndEvents();
     if (document.getElementById('liveLogList')) fetchLiveLogs();
   }
@@ -291,6 +344,33 @@
             window.DNC.toast(res.ok
               ? (mod + ' → ' + action + ' (' + (res.body.state || 'ok') + ')')
               : (mod + ' error: ' + (res.body.error || 'failed')));
+          }
+          pollOnce();
+        })
+        .catch(function () {
+          if (window.DNC) window.DNC.toast('Failed to reach engine API.');
+        })
+        .finally(function () {
+          btn.disabled = false;
+        });
+    });
+
+    // Module enable/disable toggle buttons (Phase 12)
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.js-mod-toggle');
+      if (!btn) return;
+      var mod = btn.getAttribute('data-module');
+      var action = btn.getAttribute('data-action');
+      btn.disabled = true;
+      fetch('/api/engine/modules/' + encodeURIComponent(mod) + '/' + encodeURIComponent(action), {
+        method: 'POST'
+      })
+        .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+        .then(function (res) {
+          if (window.DNC) {
+            window.DNC.toast(res.ok
+              ? (mod + ' ' + (res.body.enabled ? 'enabled' : 'disabled') + ' (' + (res.body.state || 'ok') + ')')
+              : (mod + ' toggle error: ' + (res.body.error || 'failed')));
           }
           pollOnce();
         })

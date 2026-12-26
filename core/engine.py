@@ -1,5 +1,5 @@
 """
-DARCK NEURAL CORE — Central Neural Core Engine Orchestrator (Phase 02)
+DARCK ASCENSION — Central Neural Core Engine Orchestrator (Phase 02)
 Manages initialization, module lifecycle, task scheduling, event bus, health monitoring,
 structured logging, configuration, and graceful shutdown.
 """
@@ -27,7 +27,7 @@ from .scheduler import TaskScheduler
 
 
 class NeuralCoreEngine:
-    """Central runtime coordinator for DARCK NEURAL CORE."""
+    """Central runtime coordinator for DARCK ASCENSION."""
 
     def __init__(self, config: Optional[CoreConfig] = None, register_defaults: bool = True) -> None:
         self._lock = threading.RLock()
@@ -433,7 +433,7 @@ class NeuralCoreEngine:
 
         self.logger.info(
             "core.engine",
-            "Initializing DARCK NEURAL CORE engine (Phase 02)",
+            "Initializing DARCK ASCENSION engine (Phase 02)",
             environment=self.config.environment,
             max_workers=self.config.max_workers,
         )
@@ -470,7 +470,7 @@ class NeuralCoreEngine:
                 return self.get_status()
             self._state = EngineState.SHUTTING_DOWN
 
-        self.logger.info("core.engine", "Shutting down DARCK NEURAL CORE engine")
+        self.logger.info("core.engine", "Shutting down DARCK ASCENSION engine")
         self.event_bus.publish("engine.stopping", {}, source="core.engine")
 
         try:

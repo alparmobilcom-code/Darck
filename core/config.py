@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 class CoreConfig:
     """Validated runtime configuration for NeuralCoreEngine."""
 
-    app_name: str = "DARCK NEURAL CORE"
+    app_name: str = "DARCK ASCENSION"
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 5000

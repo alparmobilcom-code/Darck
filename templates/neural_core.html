@@ -65,12 +65,18 @@
             <td style="white-space: nowrap;">
               {% if not mod.implemented %}
                 <span class="panel-meta">Not Implemented</span>
-              {% elif mod.state == 'operational' %}
-                <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="restart" data-module="{{ mod.name }}">Restart</button>
-                <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="stop" data-module="{{ mod.name }}">Stop</button>
               {% else %}
-                <button type="button" class="btn btn-sm js-mod-action" data-action="start" data-module="{{ mod.name }}">Start</button>
+                {% if mod.state == 'operational' %}
+                  <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="restart" data-module="{{ mod.name }}">Restart</button>
+                  <button type="button" class="btn btn-sm btn-ghost js-mod-action" data-action="stop" data-module="{{ mod.name }}">Stop</button>
+                {% else %}
+                  <button type="button" class="btn btn-sm js-mod-action" data-action="start" data-module="{{ mod.name }}">Start</button>
+                {% endif %}
+                <button type="button" class="btn btn-sm btn-ghost js-mod-toggle" data-action="{{ 'disable' if mod.state != 'inactive' or mod.disabled_reason else 'enable' }}" data-module="{{ mod.name }}">
+                  {{ 'Disable' if mod.state != 'inactive' or mod.disabled_reason else 'Enable' }}
+                </button>
               {% endif %}
+              <span class="panel-meta" style="font-size:0.68rem; opacity:0.65;">{% if mod.disabled_reason %}{{ mod.disabled_reason }}{% endif %}</span>
             </td>
           </tr>
           {% endfor %}

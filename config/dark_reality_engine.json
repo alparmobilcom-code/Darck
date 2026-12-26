@@ -1,0 +1,11 @@
+{
+  "config_file": "config/dark_reality_engine.json",
+  "db_path": "data/dark_reality_engine.db",
+  "max_what_if_scenarios": 5000,
+  "max_comparisons_per_scenario": 200,
+  "max_json_bytes": 65536,
+  "busy_timeout_ms": 5000,
+  "expected_vs_actual_enabled": true,
+  "what_if_enabled": true,
+  "memory_limit_mb": 4096
+}

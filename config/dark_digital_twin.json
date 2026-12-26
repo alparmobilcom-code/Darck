@@ -1,0 +1,9 @@
+{
+  "config_file": "config/dark_digital_twin.json",
+  "db_path": "data/dark_digital_twin.db",
+  "max_snapshots": 500,
+  "max_dependencies_per_snapshot": 500,
+  "read_only": true,
+  "snapshot_ttl_seconds": 86400,
+  "memory_limit_mb": 4096
+}

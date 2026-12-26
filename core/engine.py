@@ -197,6 +197,24 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.simulation_engine_module, self.context)
 
+        # Phase 07-08 — Dark Reality Engine (expands simulation_engine with what-if + expected-vs-actual)
+        from dark_reality_engine import DarkRealityEngineModule
+        self.dark_reality_engine_module = DarkRealityEngineModule(
+            dependencies=lambda: {
+                "simulation_engine": self.simulation_engine,
+            }
+        )
+        self.registry.register(self.dark_reality_engine_module, self.context)
+
+        # Phase 07-08 — Dark Digital Twin (read-only status/dependency snapshot)
+        from dark_digital_twin import DarkDigitalTwinModule
+        self.dark_digital_twin_module = DarkDigitalTwinModule(
+            dependencies=lambda: {
+                "engine": self,
+            }
+        )
+        self.registry.register(self.dark_digital_twin_module, self.context)
+
         # Phase 15 — Multi-Model Intelligence
         from multi_model_intelligence.module import MultiModelIntelligenceModule
         self.multi_model_intelligence_module = MultiModelIntelligenceModule()
@@ -327,12 +345,6 @@ class NeuralCoreEngine:
         return mod.service if mod is not None else None
 
     @property
-    def simulation_engine(self):
-        """Return active SimulationEngineService instance if operational, else None."""
-        mod = getattr(self, "simulation_engine_module", None)
-        return mod.service if mod is not None else None
-
-    @property
     def multi_model_intelligence(self):
         """Return active MultiModelService instance if operational, else None."""
         mod = getattr(self, "multi_model_intelligence_module", None)
@@ -384,6 +396,18 @@ class NeuralCoreEngine:
     def simulation_engine(self):
         """Return active SimulationEngineService instance if operational, else None."""
         mod = getattr(self, "simulation_engine_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_reality_engine(self):
+        """Return active RealityService instance if operational, else None."""
+        mod = getattr(self, "dark_reality_engine_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_digital_twin(self):
+        """Return active TwinService instance if operational, else None."""
+        mod = getattr(self, "dark_digital_twin_module", None)
         return mod.service if mod is not None else None
 
     def register_module(self, module: BaseModule) -> None:

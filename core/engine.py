@@ -195,6 +195,15 @@ class NeuralCoreEngine:
             }
         )
         self.registry.register(self.voice_interface_module, self.context)
+
+        # Phase 18 — Continuous Evaluation
+        from continuous_evaluation import ContinuousEvaluationModule
+        self.continuous_evaluation_module = ContinuousEvaluationModule(
+            dependencies=lambda: {
+                "engine": self,
+            }
+        )
+        self.registry.register(self.continuous_evaluation_module, self.context)
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -283,6 +292,12 @@ class NeuralCoreEngine:
     def voice_interface(self):
         """Return active VoiceService instance if operational, else None."""
         mod = getattr(self, "voice_interface_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def continuous_evaluation(self):
+        """Return active ContinuousEvaluationService instance if operational, else None."""
+        mod = getattr(self, "continuous_evaluation_module", None)
         return mod.service if mod is not None else None
 
     @property

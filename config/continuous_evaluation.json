@@ -1,0 +1,6 @@
+{
+  "config_file": "config/continuous_evaluation.json",
+  "db_path": "data/continuous_evaluation.db",
+  "max_latency_ms": 5000,
+  "quality_threshold": 0.8
+}

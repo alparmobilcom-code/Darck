@@ -1,0 +1,9 @@
+{
+  "config_file": "config/voice_interface.json",
+  "workspace_dir": "data/voice_workspace",
+  "db_path": "data/voice_interface.db",
+  "language": "hu-HU",
+  "tts_rate": 150,
+  "tts_volume": 1.0,
+  "microphone_permission_required": true
+}

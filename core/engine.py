@@ -177,6 +177,24 @@ class NeuralCoreEngine:
         from multi_model_intelligence.module import MultiModelIntelligenceModule
         self.multi_model_intelligence_module = MultiModelIntelligenceModule()
         self.registry.register(self.multi_model_intelligence_module, self.context)
+
+        # Phase 16 — Vision Intelligence
+        from vision_intelligence import VisionIntelligenceModule
+        self.vision_intelligence_module = VisionIntelligenceModule(
+            dependencies=lambda: {
+                "multi_model": self.multi_model_intelligence,
+            }
+        )
+        self.registry.register(self.vision_intelligence_module, self.context)
+
+        # Phase 17 — Voice Interface
+        from voice_interface import VoiceInterfaceModule
+        self.voice_interface_module = VoiceInterfaceModule(
+            dependencies=lambda: {
+                "ascension_chat": self.ascension_chat,
+            }
+        )
+        self.registry.register(self.voice_interface_module, self.context)
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -253,6 +271,18 @@ class NeuralCoreEngine:
     def multi_model_intelligence(self):
         """Return active MultiModelService instance if operational, else None."""
         mod = getattr(self, "multi_model_intelligence_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def vision_intelligence(self):
+        """Return active VisionService instance if operational, else None."""
+        mod = getattr(self, "vision_intelligence_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def voice_interface(self):
+        """Return active VoiceService instance if operational, else None."""
+        mod = getattr(self, "voice_interface_module", None)
         return mod.service if mod is not None else None
 
     @property

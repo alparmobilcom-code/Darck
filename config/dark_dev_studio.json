@@ -1,0 +1,11 @@
+{
+  "config_file": "config/dark_dev_studio.json",
+  "db_path": "data/dark_dev_studio.db",
+  "max_files_per_inspection": 200,
+  "max_backups": 100,
+  "rollback_enabled": true,
+  "test_runner": ["unittest", "discover", "-s", "tests"],
+  "test_command_timeout_s": 60,
+  "diff_context_lines": 3,
+  "require_backup_before_edit": true
+}

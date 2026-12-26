@@ -122,6 +122,15 @@ class NeuralCoreEngine:
         self.code_intelligence_module = CodeIntelligenceModule()
         self.registry.register(self.code_intelligence_module, self.context)
 
+        # Phase 05 — Dark Dev Studio extends Code Intelligence
+        from dark_dev_studio import DarkDevStudioModule
+        self.dark_dev_studio_module = DarkDevStudioModule(
+            dependencies=lambda: {
+                "code_intelligence": self.code_intelligence,
+            }
+        )
+        self.registry.register(self.dark_dev_studio_module, self.context)
+
         # Phase 10 — Dark Evolution controlled self-improvement proposal system
         from dark_evolution.module import DarkEvolutionModule
         self.dark_evolution_module = DarkEvolutionModule()
@@ -274,6 +283,12 @@ class NeuralCoreEngine:
     def code_intelligence(self):
         """Return active CodeIntelligenceService instance if operational, else None."""
         mod = getattr(self, "code_intelligence_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_dev_studio(self):
+        """Return active DevStudioService instance if operational, else None."""
+        mod = getattr(self, "dark_dev_studio_module", None)
         return mod.service if mod is not None else None
 
     @property

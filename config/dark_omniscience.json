@@ -1,0 +1,7 @@
+{
+  "config_file": "config/dark_omniscience.json",
+  "db_path": "data/dark_omniscience.db",
+  "max_sources": 100,
+  "max_report_items": 50,
+  "stale_threshold_seconds": 86400
+}

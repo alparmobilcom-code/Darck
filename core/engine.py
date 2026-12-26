@@ -213,6 +213,17 @@ class NeuralCoreEngine:
             }
         )
         self.registry.register(self.continuous_evaluation_module, self.context)
+
+        # Phase 03 — Dark Omniscience
+        from dark_omniscience import OmniscienceModule
+        self.dark_omniscience_module = OmniscienceModule(
+            dependencies=lambda: {
+                "web_hunter": self.web_hunter,
+                "deep_reader": self.deep_reader,
+                "knowledge_vault": self.knowledge_vault,
+            }
+        )
+        self.registry.register(self.dark_omniscience_module, self.context)
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -313,6 +324,12 @@ class NeuralCoreEngine:
     def continuous_evaluation(self):
         """Return active ContinuousEvaluationService instance if operational, else None."""
         mod = getattr(self, "continuous_evaluation_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_omniscience(self):
+        """Return active OmniscienceService instance if operational, else None."""
+        mod = getattr(self, "dark_omniscience_module", None)
         return mod.service if mod is not None else None
 
     @property

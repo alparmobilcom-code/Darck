@@ -1,0 +1,10 @@
+{
+  "config_file": "config/dark_personality_core.json",
+  "db_path": "data/dark_personality_core.db",
+  "default_mode": "professional",
+  "available_modes": ["professional", "technical", "casual"],
+  "max_context_entries": 100,
+  "context_ttl_seconds": 86400,
+  "no_consciousness_claims": true,
+  "hungarian_support": true
+}

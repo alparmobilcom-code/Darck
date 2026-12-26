@@ -248,7 +248,7 @@ class TestEngineLifecycleAndRecovery(unittest.TestCase):
             try:
                 self.assertEqual(status["engine"]["state"], EngineState.OPERATIONAL.value)
                 counts = status["modules"]["summary"]
-                self.assertEqual(counts["operational"], 24)
+                self.assertEqual(counts["operational"], 25)
                 self.assertEqual(counts["unavailable"], 0)
                 self.assertEqual(counts["failed"], 0)
 

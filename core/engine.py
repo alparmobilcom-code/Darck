@@ -131,6 +131,11 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.dark_dev_studio_module, self.context)
 
+        # Phase 06 — Dark Personality Core
+        from dark_personality_core import DarkPersonalityCoreModule
+        self.dark_personality_core_module = DarkPersonalityCoreModule()
+        self.registry.register(self.dark_personality_core_module, self.context)
+
         # Phase 10 — Dark Evolution controlled self-improvement proposal system
         from dark_evolution.module import DarkEvolutionModule
         self.dark_evolution_module = DarkEvolutionModule()
@@ -289,6 +294,12 @@ class NeuralCoreEngine:
     def dark_dev_studio(self):
         """Return active DevStudioService instance if operational, else None."""
         mod = getattr(self, "dark_dev_studio_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def dark_personality_core(self):
+        """Return active PersonalityService instance if operational, else None."""
+        mod = getattr(self, "dark_personality_core_module", None)
         return mod.service if mod is not None else None
 
     @property

@@ -18,7 +18,7 @@
   <span class="tag tag-info">ORACLE INTEGRATED</span>
 </section>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Scenarios", sim_stats.scenarios or 0, "total", "draft · running · paused · stopped · completed", "layers", "LIVE", "tag-ok") }}
   {{ stat_card("Outcomes", sim_stats.outcomes or 0, "projections", (sim_stats.predicted_outcomes or 0)|string ~ " predicted · " ~ (sim_stats.measured_outcomes or 0)|string ~ " measured", "target", "HYPOTHETICAL", "tag-info") }}
   {{ stat_card("Runs", sim_stats.runs or 0, "executions", "start · pause · stop · complete", "activity", "SANDBOXED", "tag-ok") }}

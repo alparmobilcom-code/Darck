@@ -1,10 +1,10 @@
 {% from "components/icons.html" import icon %}
 <!DOCTYPE html>
-<html lang="en" data-theme="violet" data-perf="balanced" data-motion="normal" data-show-demo-banner="true">
+<html lang="en" data-theme="black-genesis" data-perf="balanced" data-motion="normal" data-show-demo-banner="true">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#09090f">
+  <meta name="theme-color" content="#050508">
   <title>{% block title %}{{ page_title }} — DARCK ASCENSION{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 
@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/darkweb-ai.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/black-genesis.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 <body data-page="{{ active_page }}">
@@ -154,9 +155,14 @@
             <kbd>Ctrl K</kbd>
           </button>
 
-          <button type="button" class="btn btn-sm" id="perfToggleBtn" title="Toggle 4 GB RAM Low-Power Mode">
+          <button type="button" class="btn btn-sm theme-genesis-btn is-genesis" id="themeGenesisBtn" aria-pressed="true" title="Téma váltása: BLACK GENESIS / CLASSIC DARK">
+            <span class="tg-dot" aria-hidden="true"></span>
+            <span id="themeGenesisLabel">BLACK GENESIS</span>
+          </button>
+
+          <button type="button" class="btn btn-sm" id="perfToggleBtn" title="Toggle LOW PERFORMANCE MODE" aria-pressed="false">
             {{ icon('bolt', 14) }}
-            <span id="perfToggleLabel">Balanced</span>
+            <span id="perfToggleLabel">BALANCED</span>
           </button>
 
           <span class="status-chip" id="liveEngineChip" title="Live Phase 02 engine status">
@@ -247,8 +253,24 @@
       { id: 'settings', label: 'SETTINGS', url: '{{ url_for("settings") }}', kind: 'View' }
     ];
   </script>
+  <script>
+    window.BG_MODULE_URLS = {
+      neural_core: '{{ url_for("neural_core") }}',
+      shadow_memory: '{{ url_for("shadow_memory") }}',
+      code_intelligence: '{{ url_for("code_intelligence") }}',
+      dark_shield: '{{ url_for("dark_shield") }}',
+      deep_reader: '{{ url_for("deep_reader") }}',
+      simulation_engine_page: '{{ url_for("simulation_engine_page") }}',
+      auto_learn: '{{ url_for("auto_learn") }}',
+      knowledge_vault: '{{ url_for("knowledge_vault") }}',
+      system_logs: '{{ url_for("system_logs") }}',
+      ascension_chat: '{{ url_for("ascension_chat") }}'
+    };
+  </script>
   <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/engine-live.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/state-store.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/black-genesis.js') }}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

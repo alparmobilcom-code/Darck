@@ -247,11 +247,11 @@
 
     /* ---------- SETTINGS: Sync UI with localStorage ---------- */
     var themeGrid = document.getElementById('themeSwatchGrid');
-    if (themeGrid && window.DNC) {
+    if ((themeGrid || document.querySelector('[data-theme-choice]')) && window.DNC) {
       var prefs = window.DNC.loadPrefs();
 
       function syncSettingsUi(p) {
-        themeGrid.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+        document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
           btn.classList.toggle('active', btn.getAttribute('data-theme-choice') === p.theme);
         });
         var elDemo = document.getElementById('prefDemoBanner');
@@ -270,7 +270,7 @@
 
       syncSettingsUi(prefs);
 
-      themeGrid.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+      document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var next = window.DNC.setPref('theme', btn.getAttribute('data-theme-choice'));
           syncSettingsUi(next);

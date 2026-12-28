@@ -22,5 +22,6 @@
   "verify_sources": true,
   "allowed_domains": [],
   "blocked_domains": [],
-  "db_path": "data/web_hunter.db"
+  "db_path": "data/web_hunter.db",
+  "config_file": "C:\\Darck_neural_core\\config\\web_hunter.json"
 }

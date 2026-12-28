@@ -24,7 +24,7 @@
   <span class="tag tag-ok">APPROVAL GATED</span>
 </div>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Latest Findings", st.findings_latest_total or 0, "findings", "bugs " ~ (fcat.bug or 0) ~ " · performance " ~ (fcat.performance or 0) ~ " · architecture " ~ (fcat.architecture or 0), "search", "LIVE" if latest_scan else "SCAN NEEDED", "tag-info" if latest_scan else "tag-warn") }}
   {{ stat_card("Auto-Patchable", st.findings_latest_auto_patchable or 0, "candidates", (latest_summary.protected_findings or 0)|string ~ " protected · advisory only", "bolt", "READY", "tag-ok" if st.findings_latest_auto_patchable else "tag-demo") }}
   {{ stat_card("Proposals", st.proposals_total or 0, "total", (st.pending_proposals or 0)|string ~ " pending · " ~ (st.passed_proposals or 0)|string ~ " tests passed · " ~ (st.deployed_proposals or 0)|string ~ " deployed", "evolution", "GATED", "tag-warn" if st.pending_proposals else "tag-info") }}

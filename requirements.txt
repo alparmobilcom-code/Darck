@@ -1,3 +1,4 @@
 Flask>=3.0.0
 python-dotenv>=1.0.0
 waitress>=2.1.0
+temporalio==1.37.0; python_version >= "3.11"

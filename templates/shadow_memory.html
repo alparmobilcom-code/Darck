@@ -25,7 +25,7 @@
   <span class="tag {{ 'tag-ok' if sm_stats.fts_enabled else 'tag-warn' }}">{{ 'FTS5 INDEX ON' if sm_stats.fts_enabled else 'LIKE FALLBACK' }} · SCHEMA v{{ sm_stats.schema_version or 0 }}</span>
 </div>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Stored Memories", total_items, "records", "Every record inspectable here", "memory", "DB", "tag-info") }}
   {{ stat_card("Retrievable", retrievable, "approved", (sm_stats.pinned_items or 0)|string ~ " pinned anchors", "shield", "GPT READY", "tag-ok") }}
   {{ stat_card("Quarantined", quarantined, "review", "Unapproved / excluded from recall", "info", "REVIEW", "tag-warn" if quarantined else "tag-ok") }}

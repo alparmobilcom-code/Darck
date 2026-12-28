@@ -10,7 +10,7 @@ import json
 import os
 import signal
 import sys
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request, send_file
@@ -275,7 +275,7 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             return jsonify({"ok": False, "module": name, "error": f"Failed to save config: {exc}"}), 500
         # Re-start the module if engine is running
         if engine.is_running:
-            result = engine.start_module(name, attempt_recovery=True)
+            result = engine.start_module(name)
             return jsonify({"ok": True, "module": name, "enabled": True, "started": result.get("ok", False), "state": result.get("state")})
         return jsonify({"ok": True, "module": name, "enabled": True, "started": False})
 
@@ -287,6 +287,7 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             return jsonify({"ok": False, "module": name, "error": "Module not found."}), 404
         if rec.get("state") == "unavailable":
             return jsonify({"ok": False, "module": name, "error": "Module is unavailable."}), 409
+        cfg = engine.config
         if name not in cfg.disabled_modules:
             cfg.disabled_modules.append(name)
         try:
@@ -295,7 +296,7 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             return jsonify({"ok": False, "module": name, "error": f"Failed to save config: {exc}"}), 500
         # Stop the module if it's running
         if engine.is_running and rec.get("state") in ("operational", "degraded"):
-            result = engine.stop_module(name, reason="Disabled by operator")
+            result = engine.stop_module(name)
             return jsonify({"ok": True, "module": name, "enabled": False, "stopped": result.get("ok", False), "state": result.get("state")})
         return jsonify({"ok": True, "module": name, "enabled": False, "stopped": False})
 
@@ -305,11 +306,13 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
 
     @app.route("/api/engine/events", methods=["GET"])
     def api_engine_events():
-        topic = request.args.get("topic") or None
+        # Validate query input: cap length and clamp the page size.
+        topic = (request.args.get("topic") or "").strip()[:60] or None
         try:
             limit = int(request.args.get("limit", "40"))
-        except ValueError:
+        except (TypeError, ValueError):
             limit = 40
+        limit = max(1, min(limit, 200))
         return jsonify({
             "stats": engine.event_bus.stats(),
             "items": engine.get_events(topic=topic, limit=limit),
@@ -317,13 +320,17 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
 
     @app.route("/api/engine/logs", methods=["GET"])
     def api_engine_logs():
-        level = request.args.get("level") or None
-        source = request.args.get("source") or None
-        search = request.args.get("q") or None
+        # Validate query input: allowed levels only, capped text length, clamped limit.
+        level = (request.args.get("level") or "").strip().upper() or None
+        if level not in (None, "ALL", "DEBUG", "INFO", "WARN", "WARNING", "ERROR", "CRITICAL"):
+            level = None
+        source = (request.args.get("source") or "").strip()[:80] or None
+        search = (request.args.get("q") or "").strip()[:120] or None
         try:
             limit = int(request.args.get("limit", "100"))
-        except ValueError:
+        except (TypeError, ValueError):
             limit = 100
+        limit = max(1, min(limit, 500))
         return jsonify({
             "stats": engine.logger.stats(),
             "items": engine.get_logs(level=level, source=source, search=search, limit=limit),
@@ -364,6 +371,222 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             },
             "models": model_readouts,
         })
+
+    # ------------------------------------------------------------------
+    # DARK CODEX: BLACK GENESIS — read-only status endpoint
+    # ------------------------------------------------------------------
+
+    @app.route("/api/codex/status", methods=["GET"])
+    def api_codex_status():
+        """Read-only status snapshot derived from real engine state and logs."""
+        status = engine.get_status()
+        health = status["health"]
+        engine_state = status["engine"]["state"]
+        modules_by_name = {m["name"]: m for m in status["modules"]["items"]}
+        scheduler = status["scheduler"]
+        tasks = engine.get_tasks()
+        active_task_items = [t for t in tasks.get("active_tasks", []) if isinstance(t, dict)]
+        active_tasks = [t.get("name") for t in active_task_items]
+        running_tasks = [
+            t.get("name") for t in active_task_items
+            if str(t.get("state", "")).lower() in ("running", "starting")
+        ]
+        last_duration_ms = None
+        for item in tasks.get("recent_history", []):
+            if isinstance(item, dict) and item.get("last_duration_ms") is not None:
+                last_duration_ms = item.get("last_duration_ms")
+                break
+
+        logs = engine.get_logs(limit=200)
+        last_error = None
+        last_success = None
+        for entry in logs:
+            lvl = entry.get("level")
+            if last_error is None and lvl in ("ERROR", "CRITICAL"):
+                last_error = entry
+            if last_success is None and lvl == "INFO" and not entry.get("error_message"):
+                last_success = entry
+            if last_error is not None and last_success is not None:
+                break
+
+        state_map = {
+            "operational": "OPERATIONAL",
+            "starting": "PROCESSING",
+            "stopping": "PROCESSING",
+            "degraded": "PROCESSING",
+            "inactive": "INACTIVE",
+            "registered": "INACTIVE",
+            "failed": "ERROR",
+        }
+
+        def codex_state(internal_name: str) -> tuple:
+            if internal_name == "__core__":
+                if engine_state in ("operational", "degraded"):
+                    busy = bool(running_tasks)
+                    return ("PROCESSING" if busy else "OPERATIONAL"), engine_state, None
+                raw = "failed" if engine_state == "failed" else ("stopped" if engine_state == "stopped" else engine_state)
+                return ("ERROR" if raw == "failed" else "UNKNOWN"), raw, None
+            rec = modules_by_name.get(internal_name)
+            if rec is None:
+                return "UNKNOWN", "missing", None
+            raw = rec.get("state", "unknown")
+            return state_map.get(raw, "UNKNOWN"), raw, rec
+
+        definitions = [
+            ("black_core", "BLACK CORE", "Neurális mag", "__core__", "neural_core"),
+            ("shadow_archive", "SHADOW ARCHIVE", "Árnyékmemória", "shadow_memory", "shadow_memory"),
+            ("codex_engine", "CODEX ENGINE", "Kódintelligencia", "code_intelligence", "code_intelligence"),
+            ("obsidian_shield", "OBSIDIAN SHIELD", "Sötét pajzs", "dark_shield", "dark_shield"),
+            ("deep_void", "DEEP VOID", "Mély olvasó", "deep_reader", "deep_reader"),
+            ("phantom_matrix", "PHANTOM MATRIX", "Szimulációs motor", "simulation_engine", "simulation_engine_page"),
+            ("neural_evolution", "NEURAL EVOLUTION", "Automatikus tanulás", "auto_learn", "auto_learn"),
+            ("forbidden_vault", "FORBIDDEN VAULT", "Tudástároló", "knowledge_vault", "knowledge_vault"),
+            ("black_box", "BLACK BOX", "Rendszernaplók", "structured_logger", "system_logs"),
+        ]
+
+        codex_modules = []
+        for codex_id, label, subtitle, internal, endpoint in definitions:
+            state, raw, rec = codex_state(internal)
+            detail = ""
+            if rec is not None:
+                detail = rec.get("last_error") or rec.get("disabled_reason") or ""
+            if internal == "__core__":
+                detail = status["engine"].get("last_error") or ""
+            codex_modules.append({
+                "id": codex_id,
+                "name": label,
+                "subtitle": subtitle,
+                "internal_name": internal,
+                "state": state,
+                "raw_state": raw,
+                "phase": rec.get("phase") if rec else "02",
+                "category": rec.get("category") if rec else "core",
+                "implemented": True if internal == "__core__" else bool(rec and rec.get("implemented")),
+                "detail": detail,
+                "endpoint": endpoint,
+                "last_error": detail or None,
+                "error_count": int(rec.get("error_count", 0)) if rec else 0,
+                "activity": (
+                    "busy" if state == "PROCESSING"
+                    else "active" if state == "OPERATIONAL"
+                    else "error" if state == "ERROR"
+                    else "idle"
+                ),
+                "has_error": bool(detail) or state == "ERROR",
+            })
+
+        def _entry_summary(entry):
+            if not entry:
+                return None
+            return {
+                "timestamp": entry.get("timestamp"),
+                "level": entry.get("level"),
+                "source": entry.get("source"),
+                "message": entry.get("message"),
+            }
+
+        return jsonify({
+            "ok": True,
+            "timestamp": health.get("timestamp"),
+            "engine": {
+                "state": engine_state,
+                "running": status["engine"].get("running"),
+                "uptime_s": health.get("uptime_s"),
+                "started_at": status["engine"].get("started_at"),
+                "last_error": status["engine"].get("last_error"),
+                "thread_count": health.get("thread_count"),
+            },
+            "health": {
+                "cpu_percent": health.get("cpu_percent"),
+                "memory_used_percent": health.get("memory_used_percent"),
+                "memory_total_mb": health.get("memory_total_mb"),
+                "memory_available_mb": health.get("memory_available_mb"),
+                "process_rss_mb": health.get("process_rss_mb"),
+                "low_memory_warning": health.get("low_memory_warning"),
+            },
+            "scheduler": {
+                "active_count": scheduler.get("active_count", 0),
+                "total_executed": scheduler.get("total_executed", 0),
+                "total_failed": scheduler.get("total_failed", 0),
+                "active_tasks": active_tasks,
+                "last_duration_ms": last_duration_ms,
+            },
+            "processing": {
+                "active": bool(running_tasks),
+                "active_tasks": running_tasks,
+                "scheduled_tasks": active_tasks,
+            },
+            "modules": codex_modules,
+            "module_counts": status["modules"]["summary"],
+            "last_success": _entry_summary(last_success),
+            "last_error": _entry_summary(last_error),
+        })
+
+    @app.route("/api/system-status", methods=["GET"])
+    def api_system_status():
+        """Read-only central state snapshot for the frontend state store.
+
+        Derived only from real engine state, health metrics and logs. No random data.
+        """
+        base = api_codex_status().get_json() or {}
+        modules = base.get("modules", [])
+        core = next((m for m in modules if m.get("id") == "black_core"), {})
+        health = base.get("health", {})
+        sched = base.get("scheduler", {})
+        engine_info = base.get("engine", {})
+        counts = base.get("module_counts", {}) or {}
+        active_module_count = int(counts.get("operational", 0)) + int(counts.get("degraded", 0))
+        module_errors = [
+            {
+                "id": m.get("id"),
+                "name": m.get("name"),
+                "state": m.get("state"),
+                "detail": m.get("detail") or "",
+            }
+            for m in modules
+            if m.get("state") == "ERROR" or m.get("last_error")
+        ]
+
+        processing = dict(base.get("processing", {}))
+        processing.update({
+            "active_count": sched.get("active_count", 0),
+            "total_executed": sched.get("total_executed", 0),
+            "total_failed": sched.get("total_failed", 0),
+        })
+
+        base["state"] = "online"
+        base["backend"] = {"connected": True, "source": "engine", "api": "/api/system-status"}
+        base["ai_core"] = {
+            "state": core.get("state", "UNKNOWN"),
+            "raw_state": engine_info.get("state"),
+            "running": engine_info.get("running"),
+            "uptime_s": engine_info.get("uptime_s"),
+            "started_at": engine_info.get("started_at"),
+            "last_error": engine_info.get("last_error"),
+            "thread_count": engine_info.get("thread_count"),
+        }
+        base["module_states"] = {m.get("id"): m.get("state") for m in modules}
+        base["processing"] = processing
+        base["errors"] = {
+            "last_error": base.get("last_error"),
+            "engine_last_error": engine_info.get("last_error"),
+            "module_errors": module_errors,
+            "total_failed": sched.get("total_failed", 0),
+        }
+        base["performance"] = {
+            "cpu_percent": health.get("cpu_percent"),
+            "memory_used_percent": health.get("memory_used_percent"),
+            "memory_total_mb": health.get("memory_total_mb"),
+            "memory_available_mb": health.get("memory_available_mb"),
+            "process_rss_mb": health.get("process_rss_mb"),
+            "low_memory_warning": health.get("low_memory_warning"),
+            "uptime_s": engine_info.get("uptime_s"),
+            "active_module_count": active_module_count,
+            "module_counts": counts,
+            "processing_time_ms": sched.get("last_duration_ms"),
+            "last_success": base.get("last_success"),
+        }
+        return jsonify(base)
 
     # ------------------------------------------------------------------
     # Phase 12 Oracle Engine cognitive decision-support APIs

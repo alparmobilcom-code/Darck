@@ -27,7 +27,7 @@
   <span class="tag {{ 'tag-ok' if al.scheduled else 'tag-warn' }}">{{ al_state }}</span>
 </div>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Scheduler State", al_state, "", (al_cfg.interval_minutes or 60)|string ~ " min interval · " ~ ((al_cfg.start_hour or 0)|string ~ ':00–' ~ (al_cfg.end_hour or 22)|string ~ ':00'), "autolearn", "LIVE", "tag-ok" if not al.paused else "tag-warn") }}
   {{ stat_card("Approved Topics", al_stats.approved_active_topics or 0, "active", (al_stats.total_topics or 0)|string ~ " configured · approval required", "layers", "GATED", "tag-info") }}
   {{ stat_card("Learned Documents", al_stats.total_learned_items or 0, "total", (al_today.documents or 0)|string ~ " today / " ~ (al_limits.max_docs_per_day or 12)|string ~ " cap", "reader", "VAULT", "tag-ok") }}

@@ -22,11 +22,11 @@ body {
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text-primary);
-  background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 68% 44% at 54% -8%, rgba(114, 46, 209, 0.16), transparent 62%),
-    radial-gradient(ellipse 40% 34% at 96% 18%, rgba(85, 33, 181, 0.09), transparent 60%),
-    linear-gradient(180deg, #09090f 0%, #07070c 100%);
+  background-color: #020304;
+  background-image: url("../img/1361673.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
   background-attachment: fixed;
   overflow-x: hidden;
 }
@@ -38,7 +38,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.24;
+  opacity: 0.32;
   background-image:
     linear-gradient(rgba(168, 130, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(168, 130, 255, 0.045) 1px, transparent 1px);
@@ -546,6 +546,12 @@ button {
 .grid {
   display: grid;
   gap: 1rem;
+}
+
+.grid-stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
 }
 
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

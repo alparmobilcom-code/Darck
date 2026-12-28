@@ -8,7 +8,7 @@
 
   var PREFS_KEY = 'dnc_ui_prefs';
   var DEFAULT_PREFS = {
-    theme: 'violet',
+    theme: 'black-genesis',
     perf: 'balanced',
     motion: 'normal',
     sidebarCollapsed: false,
@@ -47,10 +47,14 @@
     var perfLabel = document.getElementById('perfToggleLabel');
     var perfBtn = document.getElementById('perfToggleBtn');
     if (perfLabel) {
-      perfLabel.textContent = prefs.perf === 'low' ? 'Low-Power' : 'Balanced';
+      perfLabel.textContent = prefs.perf === 'low' ? 'LOW PERF MODE' : 'BALANCED';
     }
     if (perfBtn) {
       perfBtn.classList.toggle('active', prefs.perf === 'low');
+      perfBtn.setAttribute('aria-pressed', String(prefs.perf === 'low'));
+      perfBtn.title = prefs.perf === 'low'
+        ? 'LOW PERFORMANCE MODE active — click for Balanced'
+        : 'Toggle LOW PERFORMANCE MODE';
     }
 
     document.dispatchEvent(new CustomEvent('dnc:prefs-change', { detail: prefs }));
@@ -159,20 +163,23 @@
         var next = current.perf === 'low' ? 'balanced' : 'low';
         window.DNC.setPref('perf', next);
         showToast(next === 'low'
-          ? 'Low-Power Mode enabled (blur & motion minimized for 4 GB RAM).'
-          : 'Balanced visual mode restored.');
+          ? 'LOW PERFORMANCE MODE enabled (fewer particles, simpler eye, no background effects).'
+          : 'Balanced performance mode restored.');
       });
     }
 
     // Local browser clock
     var clockEl = document.getElementById('localClock');
     function updateClock() {
-      if (!clockEl) return;
+      if (!clockEl || document.hidden) return;
       var d = new Date();
       clockEl.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     }
     updateClock();
     window.setInterval(updateClock, 1000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) updateClock();
+    });
 
     // Detail drawer wiring
     var closeDrawerBtn = document.getElementById('closeDrawerBtn');
@@ -209,20 +216,30 @@
     var paletteItems = (window.DNC_ROUTES || []).concat([
       {
         id: 'action-perf',
-        label: 'Toggle Low-Power Mode (4 GB RAM)',
+        label: 'Toggle LOW PERFORMANCE MODE (4 GB RAM)',
         kind: 'Action',
         action: function () {
           var next = loadPrefs().perf === 'low' ? 'balanced' : 'low';
           window.DNC.setPref('perf', next);
-          showToast('Performance mode: ' + next);
+          showToast(next === 'low' ? 'LOW PERFORMANCE MODE enabled.' : 'Balanced performance mode restored.');
         }
       },
       {
         id: 'action-theme',
+        label: 'Toggle BLACK GENESIS / CLASSIC DARK theme',
+        kind: 'Action',
+        action: function () {
+          var next = loadPrefs().theme === 'black-genesis' ? 'violet' : 'black-genesis';
+          window.DNC.setPref('theme', next);
+          showToast(next === 'black-genesis' ? 'BLACK GENESIS theme active.' : 'CLASSIC DARK theme active.');
+        }
+      },
+      {
+        id: 'action-theme-cycle',
         label: 'Cycle Theme Variant',
         kind: 'Action',
         action: function () {
-          var order = ['violet', 'obsidian', 'indigo-violet'];
+          var order = ['violet', 'obsidian', 'indigo-violet', 'black-genesis'];
           var idx = order.indexOf(loadPrefs().theme);
           var next = order[(idx + 1) % order.length];
           window.DNC.setPref('theme', next);

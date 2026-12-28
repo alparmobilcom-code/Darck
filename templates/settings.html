@@ -13,6 +13,30 @@
 
 {{ demo_banner("Settings on this page control client-side UI presentation only via localStorage. No server config files are modified.") }}
 
+<section class="panel">
+  <div class="panel-header">
+    <div class="panel-title-wrap">
+      {{ icon('eye', 16) }}
+      <h2 class="panel-title">DARK CODEX Theme</h2>
+      <span class="tag tag-info">Persisted</span>
+    </div>
+    <span class="panel-meta">A témaváltás nem indítja újra a neurális magot</span>
+  </div>
+  <div class="panel-body">
+    <div class="swatch-grid" id="genesisThemePick">
+      <button type="button" class="swatch-btn" data-theme-choice="violet">
+        <div class="swatch-preview" style="background: linear-gradient(90deg, #09090f 30%, #722ed1 70%, #c084fc 100%);"></div>
+        <span class="swatch-name">CLASSIC DARK</span>
+      </button>
+      <button type="button" class="swatch-btn active" data-theme-choice="black-genesis">
+        <div class="swatch-preview" style="background: linear-gradient(90deg, #050508 25%, #8B00FF 62%, #B026FF 82%, #00D9FF 100%);"></div>
+        <span class="swatch-name">BLACK GENESIS</span>
+      </button>
+    </div>
+    <p style="margin:0.75rem 0 0; font-size:0.75rem; color:var(--text-muted);">A BLACK GENESIS téma aktiválja a központi digitális szemet, a BLACK CORE panelt és a BLACK GENESIS terminált a főoldalon.</p>
+  </div>
+</section>
+
 <section class="grid grid-2">
   <article class="panel">
     <div class="panel-header">
@@ -24,9 +48,9 @@
     </div>
     <div class="panel-body">
       <div class="swatch-grid" id="themeSwatchGrid">
-        <button type="button" class="swatch-btn active" data-theme-choice="violet">
+        <button type="button" class="swatch-btn" data-theme-choice="violet">
           <div class="swatch-preview" style="background: linear-gradient(90deg, #09090f 30%, #722ed1 70%, #c084fc 100%);"></div>
-          <span class="swatch-name">Deep Violet (Default)</span>
+          <span class="swatch-name">Deep Violet</span>
         </button>
         <button type="button" class="swatch-btn" data-theme-choice="obsidian">
           <div class="swatch-preview" style="background: linear-gradient(90deg, #030305 40%, #5521b5 75%, #9f67ff 100%);"></div>
@@ -68,8 +92,8 @@
     <div class="panel-body">
       <div class="setting-row">
         <div class="setting-info">
-          <span class="setting-title">Low-Power Mode (4 GB RAM)</span>
-          <span class="setting-desc">Disables glass blur, ambient grid, glows, and heavy canvas motion.</span>
+          <span class="setting-title">Low Performance Mode (4 GB RAM)</span>
+          <span class="setting-desc">Fewer eye particles, simpler eye animation, no background effects, less GPU load.</span>
         </div>
         <label class="switch"><input type="checkbox" id="prefLowPower"><span class="switch-track"></span></label>
       </div>

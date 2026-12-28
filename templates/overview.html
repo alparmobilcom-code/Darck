@@ -3,6 +3,139 @@
 {% from "components/ui_macros.html" import demo_banner, page_header, stat_card %}
 
 {% block content %}
+{# ================= DARK CODEX: BLACK GENESIS (visible in black-genesis theme) ================= #}
+<div class="bg-shell" id="bgShell" aria-label="DARK CODEX BLACK GENESIS vezérlőközpont">
+  <header class="bg-title-block">
+    <div class="bg-eyebrow">DARK CODEX · NEURAL ENTITY</div>
+    <h1 class="bg-title">DARK CODEX<span>BLACK GENESIS</span></h1>
+    <p class="bg-slogan">THE VOID IS AWAKE.</p>
+  </header>
+
+  <section class="bg-hero" aria-label="Központi digitális szem és BLACK CORE panel">
+    <article class="bg-eye-panel" id="bgEyePanel" data-eye-state="UNKNOWN">
+      <div class="bg-eye-stage" id="bgEyeStage">
+        <canvas id="bgEyeCanvas" aria-label="Animált digitális AI-szem, a rendszer valós állapota szerint"></canvas>
+      </div>
+      <div class="bg-eye-hud">
+        <span>DIGITAL EYE · STATE: <strong id="bgEyeState">UNKNOWN</strong></span>
+        <span class="bg-eye-state-chip"><span class="eye-dot" aria-hidden="true"></span><span id="bgEyeStateChipText">UNKNOWN</span></span>
+        <span id="bgBackendChip">BACKEND OFFLINE</span>
+      </div>
+    </article>
+
+    <article class="bg-core-panel" id="bgCorePanel">
+      <div class="bg-core-head">
+        <div>
+          <h2>BLACK CORE</h2>
+          <span class="bg-core-sub">Neurális mag · valós állapot</span>
+        </div>
+        <div class="bg-core-head-tags">
+          <span class="tag tag-ok">LIVE API</span>
+          <span class="bg-core-updated" id="bgCoreUpdated" title="Utolsó valós backend frissítés">—</span>
+        </div>
+      </div>
+      <div class="bg-core-body">
+        <div class="bg-metric-grid">
+          <div class="bg-metric">
+            <div class="bg-metric-label">AI-mag állapota</div>
+            <div class="bg-metric-value" id="bgEngineState">N/A</div>
+            <div class="bg-metric-foot" id="bgThreads">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">Aktív folyamatok</div>
+            <div class="bg-metric-value" id="bgActiveTasks">N/A</div>
+            <div class="bg-metric-foot" id="bgActiveTasksFoot">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">CPU-terhelés</div>
+            <div class="bg-metric-value" id="bgCpuValue">N/A</div>
+            <div class="bg-meter"><div class="bg-meter-fill" id="bgCpuBar"></div></div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">RAM-használat</div>
+            <div class="bg-metric-value" id="bgRamValue">N/A</div>
+            <div class="bg-meter"><div class="bg-meter-fill ram" id="bgRamBar"></div></div>
+            <div class="bg-metric-foot" id="bgRamFoot">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">Rendszer uptime</div>
+            <div class="bg-metric-value" id="bgUptime">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">Aktív modulok</div>
+            <div class="bg-metric-value" id="bgModulesCount">N/A</div>
+            <div class="bg-metric-foot" id="bgModulesFoot">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">Feldolgozási idő (utolsó futás)</div>
+            <div class="bg-metric-value small" id="bgLastDuration">N/A</div>
+          </div>
+          <div class="bg-metric">
+            <div class="bg-metric-label">Scheduler</div>
+            <div class="bg-metric-value small" id="bgSchedValue">N/A</div>
+          </div>
+        </div>
+
+        <div class="bg-events">
+          <div class="bg-event-row ok">
+            <span class="bg-event-label">OK</span>
+            <span class="bg-event-text" id="bgLastSuccess">N/A</span>
+          </div>
+          <div class="bg-event-row err">
+            <span class="bg-event-label">ERR</span>
+            <span class="bg-event-text" id="bgLastError">N/A</span>
+          </div>
+        </div>
+
+        <div class="page-actions" style="margin-top:0.2rem;">
+          <a href="{{ url_for('ascension_chat') }}" class="btn btn-primary btn-sm">{{ icon('chat', 14) }} DARK CODEX CHAT</a>
+          <a href="{{ url_for('neural_core') }}" class="btn btn-sm">{{ icon('neural', 14) }} Neural Core</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel" aria-label="BLACK GENESIS modulok">
+    <div class="panel-header">
+      <div class="panel-title-wrap">
+        {{ icon('layers', 16) }}
+        <h2 class="panel-title">BLACK GENESIS Modulok</h2>
+        <span class="tag tag-ok">Valós állapot</span>
+      </div>
+      <span class="panel-meta">Belső modulazonosítók változatlanok · kattints a részletekért</span>
+    </div>
+    <div class="bg-module-grid" id="bgModuleGrid" aria-live="polite">
+      <div class="empty-state">Modulállapot betöltése…</div>
+    </div>
+  </section>
+
+  <section class="bg-terminal" aria-label="BLACK GENESIS terminál">
+    <div class="bg-terminal-bar">
+      <div class="bg-terminal-title">
+        <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>BLACK GENESIS TERMINAL · valós rendszernaplók (csak olvasható)</span>
+      </div>
+      <div class="bg-terminal-controls">
+        <div class="tabs" id="bgTermLevelFilter">
+          <button type="button" class="chip active" data-level="all">ALL</button>
+          <button type="button" class="chip" data-level="INFO">INFO</button>
+          <button type="button" class="chip" data-level="WARNING">WARN</button>
+          <button type="button" class="chip" data-level="ERROR">ERROR</button>
+          <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+        </div>
+        <input type="text" class="bg-term-search" id="bgTermSearch" placeholder="Napló keresése…" aria-label="Keresés a rendszernaplókban" autocomplete="off" maxlength="120" spellcheck="false">
+        <label class="bg-term-autoscroll"><input type="checkbox" id="bgTermAutoscroll" checked> auto</label>
+        <button type="button" class="btn btn-sm btn-ghost" id="bgTermRefresh">{{ icon('refresh', 13) }}</button>
+      </div>
+    </div>
+    <div class="bg-terminal-output" id="bgTerminalOutput" role="log" aria-live="polite">
+      <div id="bgTermSysLines"></div>
+      <div id="bgTermLogLines"></div>
+    </div>
+  </section>
+</div>
+{# ================= END BLACK GENESIS ================= #}
+
 {% call page_header(
   "Command Center · Phase 02 Live Core",
   "Overview",
@@ -16,7 +149,7 @@
 {{ demo_banner("The top 4 Engine cards, Live Module Matrix, System Logs (Live tab), and topbar status chip show REAL Phase 02 runtime data. Other future-phase panels (vault counts, learning curve, source watchlist) remain clearly marked DEMO/ILLUSTRATIVE.") }}
 
 {# Real Live Engine Status Cards #}
-<section class="grid grid-4" aria-label="Live neural core engine status">
+<section class="grid-stat-cards" aria-label="Live neural core engine status">
   <article class="stat-card">
     <div class="stat-head">
       <span class="stat-label">Neural Core Engine</span>
@@ -404,7 +537,7 @@
       <h2 class="panel-title" style="font-size: 1.15rem;">Core Intelligence Views</h2>
     </div>
   </div>
-  <div class="grid grid-4" style="margin-top: 0.7rem;">
+  <div class="grid-stat-cards">
     {% set modules = [
       ('neural_core', 'neural', 'Neural Core', 'Live module registry, task scheduler, event bus & topology preview.', 'LIVE'),
       ('web_hunter', 'hunter', 'Web Hunter', 'Public-source discovery, robots.txt guard, URL validation & source DB.', 'LIVE'),

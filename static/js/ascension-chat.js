@@ -525,12 +525,112 @@
     return s;
   }
 
+  /* ------------------------------------------------------------------------
+   * Lightweight XSS-safe syntax highlighting (no external library)
+   * Every token is HTML-escaped before it is wrapped in a whitelisted span.
+   * ---------------------------------------------------------------------- */
+
+  var HL_KEYWORDS = {
+    python: 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield True False None self',
+    javascript: 'var let const function return if else for while do switch case break continue new class extends super this typeof instanceof in of try catch finally throw async await yield import export from default null undefined true false void delete static get set',
+    typescript: 'var let const function return if else for while do switch case break continue new class extends super this typeof instanceof in of try catch finally throw async await yield import export from default null undefined true false void delete static get set interface type enum implements public private protected readonly as',
+    json: 'true false null',
+    bash: 'if then else elif fi for in do done while case esac function echo export local return exit source cd ls cat grep sed awk sudo',
+    sql: 'SELECT FROM WHERE INSERT INTO UPDATE DELETE JOIN LEFT RIGHT INNER OUTER ON GROUP BY ORDER LIMIT VALUES SET CREATE TABLE DROP ALTER AND OR NOT NULL AS',
+    generic: 'true false null undefined return function if else for while class import export new const let var def self None'
+  };
+  var HL_HASH_COMMENT = { python: 1, bash: 1, ruby: 1, yaml: 1, yml: 1, toml: 1, ini: 1, perl: 1, r: 1 };
+
+  function hlLang(lang) {
+    var l = String(lang || '').toLowerCase();
+    if (l === 'js' || l === 'jsx' || l === 'node') return 'javascript';
+    if (l === 'ts' || l === 'tsx') return 'typescript';
+    if (l === 'py') return 'python';
+    if (l === 'sh' || l === 'zsh' || l === 'shell' || l === 'console') return 'bash';
+    if (l === 'xml' || l === 'svg') return 'html';
+    if (l === 'yml') return 'yaml';
+    return l;
+  }
+
+  function highlightCode(code, lang) {
+    var source = String(code === null || code === undefined ? '' : code);
+    if (!source) return '';
+    if (source.length > 40000) return esc(source);
+    var l = hlLang(lang);
+    var markup = (l === 'html');
+    var hashComment = Boolean(HL_HASH_COMMENT[l]);
+    var kwSet = {};
+    String(HL_KEYWORDS[l] || HL_KEYWORDS.generic).split(/\s+/).forEach(function (k) { if (k) kwSet[k] = true; });
+    var out = [];
+    var i = 0;
+    var n = source.length;
+
+    function push(cls, text) {
+      out.push(cls ? '<span class="tok tok-' + cls + '">' + esc(text) + '</span>' : esc(text));
+    }
+
+    while (i < n) {
+      var rest = source.slice(i);
+      var m;
+      if (/^\s/.test(rest)) {
+        m = /^\s+/.exec(rest);
+        push(null, m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^\/\/[^\n]*/.exec(rest)) || (m = /^\/\*[\s\S]*?\*\//.exec(rest)) ||
+          (markup && (m = /^<!--[\s\S]*?-->/.exec(rest))) ||
+          (hashComment && (m = /^#[^\n]*/.exec(rest)))) {
+        push('com', m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)/.exec(rest))) {
+        push('str', m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if (markup && (m = /^<\/?[A-Za-z][^>\n]*>?/.exec(rest))) {
+        push('tag', m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^(?:0x[0-9a-fA-F]+|\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)/.exec(rest))) {
+        push('num', m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^[A-Za-z_$@][\w$@-]*/.exec(rest))) {
+        var word = m[0];
+        if (kwSet[word]) push('kw', word);
+        else if (/^\s*\(/.test(rest.slice(word.length))) push('fn', word);
+        else if (l === 'css' && /^\s*:/.test(rest.slice(word.length))) push('kw', word);
+        else push(null, word);
+        i += word.length;
+        continue;
+      }
+      if ((m = /^(?:==|!=|<=|>=|=>|::|&&|\|\||->|[+\-*\/%=<>!&|^~?:]+)/.exec(rest))) {
+        push('op', m[0]);
+        i += m[0].length;
+        continue;
+      }
+      if (/^[{}()\[\];,.]/.test(rest)) {
+        push('punc', rest.charAt(0));
+        i += 1;
+        continue;
+      }
+      push(null, rest.charAt(0));
+      i += 1;
+    }
+    return out.join('');
+  }
+
   function codeBlockHTML(block) {
     var lang = cleanText(block.lang || '', 24) || 'kód';
     var cls = block.lang ? ' class="language-' + esc(cleanText(block.lang, 24).replace(/[^\w+#.-]/g, '')) + '"' : '';
     return '<div class="ac-code"><div class="ac-code-head"><span class="ac-code-lang">' + esc(lang) + '</span>' +
       '<button type="button" class="ac-code-copy" data-ac-copy-code="1" title="Kód másolása a vágólapra">' + icon('copy', 12) + '<span>Másolás</span></button></div>' +
-      '<pre><code' + cls + '>' + esc(block.code) + '</code></pre></div>';
+      '<pre><code' + cls + '>' + highlightCode(block.code, block.lang) + '</code></pre></div>';
   }
 
   function isTableSeparator(line) {
@@ -856,6 +956,8 @@
       bubbleHTML = '<div class="ac-msg-bubble"><div class="ac-md">' + body + '</div></div>';
       if (status === 'error') {
         tailHTML += '<div class="ac-msg-error">' + esc(msg.error || 'A válasz generálása nem sikerült.') + '</div>';
+        tailHTML += '<div class="ac-msg-retry-row"><button type="button" class="ac-retry-btn" data-ac-msg-action="regenerate" data-message-id="' + esc(msg.message_id) + '">' +
+          icon('refresh', 12) + '<span>Újrapróbálás</span></button></div>';
       } else if (status === 'aborted') {
         tailHTML += '<div class="ac-msg-note">A válasz megszakítva. A részleges tartalom megmaradt.</div>';
       }
@@ -1135,6 +1237,19 @@
     return true;
   }
 
+  function notifyAiActivity(phase) {
+    try {
+      document.dispatchEvent(new CustomEvent('dnc:ai-activity', { detail: { phase: phase } }));
+    } catch (e) {}
+    // Share real chat activity with the central state store, so the digital eye
+    // on the overview page switches to PROCESSING while an AI reply is generated.
+    try {
+      if (window.DNCState && typeof window.DNCState.setChatProcessing === 'function') {
+        window.DNCState.setChatProcessing(phase === 'processing');
+      }
+    } catch (e) {}
+  }
+
   function streamUrlForRun(runId) {
     return '/api/chat/runs/' + encodeURIComponent(runId) + '/stream';
   }
@@ -1323,6 +1438,11 @@
 
     if (eventName === 'error') {
       toast('Hiba a válasz generálása közben: ' + (msg.error || data.error || 'ismeretlen hiba'));
+      notifyAiActivity('error');
+    } else if (eventName === 'done') {
+      notifyAiActivity('success');
+    } else {
+      notifyAiActivity('idle');
     }
     loadConversations();
     refreshStatus();
@@ -1357,8 +1477,15 @@
     scrollToBottom(false);
     updateJumpButton();
 
-    if (msg.status === 'error') toast('Hiba: ' + (errorMessage || 'A válasz nem érkezett meg.'));
-    else if (msg.status === 'aborted') toast('A válasz megszakítva.');
+    if (msg.status === 'error') {
+      toast('Hiba: ' + (errorMessage || 'A válasz nem érkezett meg.'));
+      notifyAiActivity('error');
+    } else if (msg.status === 'aborted') {
+      toast('A válasz megszakítva.');
+      notifyAiActivity('idle');
+    } else {
+      notifyAiActivity('success');
+    }
     loadConversations();
     refreshStatus();
     if (state.pendingGhostReload) {
@@ -1450,6 +1577,7 @@
       raf: null
     };
     state.activeRun = stream;
+    notifyAiActivity('processing');
     updateComposerState();
     updateHeaderMeta();
     scrollToBottom(true);
@@ -1620,6 +1748,7 @@
     }
 
     state.sending = true;
+    notifyAiActivity('processing');
     updateComposerState();
     return ensureConversation().then(function (cid) {
       return api('/api/chat/conversations/' + cid + '/messages', {

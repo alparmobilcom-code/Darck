@@ -24,7 +24,7 @@
   <span class="tag {{ 'tag-ok' if kv_stats.fts_enabled else 'tag-warn' }}">{{ 'FTS5 INDEX ON' if kv_stats.fts_enabled else 'LIKE FALLBACK' }} · SCHEMA v{{ kv_stats.schema_version or 0 }}</span>
 </div>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Knowledge Items", total_items, "records", "Persisted in SQLite", "vault", "LIVE", "tag-ok") }}
   {{ stat_card("Confirmed Facts", confirmed_facts, "verified", "Verified & confidence ≥ 0.70", "shield", "VERIFIED", "tag-ok", confirmed_pct) }}
   {{ stat_card("Unverified", unverified_items, "pending", "Labeled · not asserted as fact", "info", "CAUTION", "tag-warn") }}

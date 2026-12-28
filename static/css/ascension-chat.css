@@ -2249,3 +2249,116 @@
 [data-motion="reduced"] .ac-tool-btn.recording {
   animation: none !important;
 }
+
+/* ==========================================================================
+   DARK CODEX: BLACK GENESIS — Chat modernization (Part 3)
+   User bubbles: neon purple · AI replies: dark blue with cyan border
+   ========================================================================== */
+
+.ac-msg.user .ac-msg-bubble {
+  border-color: #B026FF;
+  background: linear-gradient(135deg, rgba(139, 0, 255, 0.62), rgba(88, 22, 170, 0.52));
+  box-shadow: 0 6px 20px rgba(139, 0, 255, 0.32), 0 0 14px rgba(176, 38, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #F5F0FF;
+}
+
+.ac-msg.assistant .ac-msg-bubble {
+  border-color: #00D9FF;
+  background: linear-gradient(180deg, rgba(7, 24, 50, 0.94), rgba(4, 14, 32, 0.96));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3), 0 0 16px rgba(0, 217, 255, 0.16), inset 0 1px 0 rgba(0, 217, 255, 0.1);
+  color: #EAF6FF;
+}
+
+.ac-msg.assistant.error .ac-msg-bubble {
+  border-color: var(--status-danger-border);
+  background: linear-gradient(180deg, rgba(42, 16, 20, 0.85), rgba(26, 9, 12, 0.9));
+  box-shadow: 0 0 16px rgba(255, 23, 68, 0.2);
+}
+
+.ac-msg.pending .ac-msg-bubble {
+  border-color: #B026FF;
+  box-shadow: 0 0 22px rgba(176, 38, 255, 0.34);
+  animation: ac-processing-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes ac-processing-glow {
+  0%, 100% { box-shadow: 0 0 12px rgba(176, 38, 255, 0.24); }
+  50% { box-shadow: 0 0 26px rgba(0, 217, 255, 0.38); }
+}
+
+.ac-msg.pending .ac-typing { color: #B026FF; }
+
+.ac-live-dot.warn { animation: ac-processing-pulse 0.9s ease-in-out infinite; }
+
+@keyframes ac-processing-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.ac-msg-retry-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.45rem;
+}
+
+.ac-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 26px;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #B026FF;
+  background: rgba(139, 0, 255, 0.18);
+  color: #F5F0FF;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.ac-retry-btn:hover {
+  background: rgba(176, 38, 255, 0.32);
+  box-shadow: 0 0 12px rgba(176, 38, 255, 0.35);
+}
+
+/* Code blocks: dark blue panel + syntax colors */
+.ac-md .ac-code {
+  border-color: rgba(0, 217, 255, 0.32);
+  background: #040B18;
+}
+
+.ac-md .ac-code-head {
+  border-bottom-color: rgba(0, 217, 255, 0.22);
+  background: rgba(7, 22, 44, 0.92);
+}
+
+.ac-md .ac-code-lang { color: #00D9FF; }
+
+.ac-md .ac-code-copy {
+  border-color: rgba(0, 217, 255, 0.35);
+  color: #9fe9ff;
+}
+
+.ac-md .ac-code-copy:hover {
+  border-color: #00D9FF;
+  background: rgba(0, 217, 255, 0.16);
+  color: #F5F0FF;
+}
+
+.ac-md .ac-code code { color: #dbe9ff; }
+
+.tok-kw { color: #B026FF; font-weight: 600; }
+.tok-str { color: #00FF9C; }
+.tok-num { color: #ffb347; }
+.tok-com { color: #7b86a8; font-style: italic; }
+.tok-fn { color: #00D9FF; }
+.tok-tag { color: #ff6bd6; }
+.tok-op { color: #c8a6ff; }
+.tok-punc { color: #9aa8c7; }
+
+[data-motion="reduced"] .ac-msg.pending .ac-msg-bubble,
+[data-motion="reduced"] .ac-live-dot.warn {
+  animation: none !important;
+}

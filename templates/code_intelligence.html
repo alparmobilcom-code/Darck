@@ -23,7 +23,7 @@
   <span class="tag tag-ok">NO AUTO-EXEC</span>
 </div>
 
-<section class="grid grid-4">
+<section class="grid-stat-cards">
   {{ stat_card("Project Files", scan.file_count or 0, "files", (scan.total_lines or 0)|string ~ " total lines", "code", "LIVE", "tag-info") }}
   {{ stat_card("Python / JS", (by_lang.python or 0)|string ~ " / " ~ (by_lang.javascript or 0)|string, "", (by_lang.html or 0)|string ~ " HTML · " ~ (by_lang.css or 0)|string ~ " CSS · " ~ (by_lang.json or 0)|string ~ " JSON", "layers", "5 LANGS", "tag-ok") }}
   {{ stat_card("Proposals", cst.pending_proposals or 0, "pending", (cst.applied_proposals or 0)|string ~ " applied · " ~ (cst.rolled_back_proposals or 0)|string ~ " rolled back", "shield", "GATED", "tag-warn" if cst.pending_proposals else "tag-ok") }}

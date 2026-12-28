@@ -34,6 +34,7 @@ class SystemHealthSnapshot:
     memory_available_mb: Optional[float]
     memory_used_percent: Optional[float]
     process_rss_mb: Optional[float]
+    cpu_percent: Optional[float]
     disk_total_gb: float
     disk_free_gb: float
     disk_used_percent: float
@@ -52,6 +53,7 @@ class SystemHealthSnapshot:
             "memory_available_mb": round(self.memory_available_mb, 1) if self.memory_available_mb is not None else None,
             "memory_used_percent": round(self.memory_used_percent, 1) if self.memory_used_percent is not None else None,
             "process_rss_mb": round(self.process_rss_mb, 1) if self.process_rss_mb is not None else None,
+            "cpu_percent": round(self.cpu_percent, 1) if self.cpu_percent is not None else None,
             "disk_total_gb": round(self.disk_total_gb, 1),
             "disk_free_gb": round(self.disk_free_gb, 1),
             "disk_used_percent": round(self.disk_used_percent, 1),
@@ -123,6 +125,62 @@ def _read_windows_process_rss_mb() -> Optional[float]:
     return None
 
 
+_CPU_LOCK = threading.Lock()
+_CPU_PREV: Dict[str, Optional[int]] = {"idle": None, "total": None}
+
+
+def _compute_cpu_percent(idle: int, total: int) -> Optional[float]:
+    """Compute CPU load percent from two cumulative idle/total samples."""
+    with _CPU_LOCK:
+        prev_idle = _CPU_PREV["idle"]
+        prev_total = _CPU_PREV["total"]
+        _CPU_PREV["idle"] = idle
+        _CPU_PREV["total"] = total
+    if prev_idle is None or prev_total is None or total <= prev_total:
+        return None
+    d_idle = idle - prev_idle
+    d_total = total - prev_total
+    if d_total <= 0:
+        return None
+    pct = (1.0 - (d_idle / d_total)) * 100.0
+    return max(0.0, min(100.0, pct))
+
+
+def _read_windows_cpu_percent() -> Optional[float]:
+    """Read real system CPU load via Win32 GetSystemTimes (stdlib ctypes only)."""
+    from ctypes import wintypes
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    def _to_int(ft: FILETIME) -> int:
+        return (ft.dwHighDateTime << 32) | ft.dwLowDateTime
+
+    idle, kernel, user = FILETIME(), FILETIME(), FILETIME()
+    ok = ctypes.windll.kernel32.GetSystemTimes(
+        ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)
+    )
+    if not ok:
+        return None
+    return _compute_cpu_percent(_to_int(idle), _to_int(kernel) + _to_int(user))
+
+
+def _read_posix_cpu_percent() -> Optional[float]:
+    stat = Path("/proc/stat")
+    if not stat.exists():
+        return None
+    try:
+        first = stat.read_text(encoding="utf-8").splitlines()[0].split()
+        if not first or first[0] != "cpu":
+            return None
+        values = [int(v) for v in first[1:9]]
+    except (OSError, ValueError, IndexError):
+        return None
+    idle = values[3] + (values[4] if len(values) > 4 else 0)
+    total = sum(values)
+    return _compute_cpu_percent(idle, total)
+
+
 def _read_posix_memory() -> tuple[Optional[float], Optional[float], Optional[float]]:
     meminfo = Path("/proc/meminfo")
     if not meminfo.exists():
@@ -160,13 +218,16 @@ class HealthMonitor:
         avail_mb: Optional[float] = None
         used_pct: Optional[float] = None
         rss_mb: Optional[float] = None
+        cpu_pct: Optional[float] = None
 
         try:
             if sys.platform == "win32":
                 total_mb, avail_mb, used_pct = _read_windows_memory()
                 rss_mb = _read_windows_process_rss_mb()
+                cpu_pct = _read_windows_cpu_percent()
             else:
                 total_mb, avail_mb, used_pct = _read_posix_memory()
+                cpu_pct = _read_posix_cpu_percent()
         except Exception:
             pass
 
@@ -198,6 +259,7 @@ class HealthMonitor:
                 memory_available_mb=avail_mb,
                 memory_used_percent=used_pct,
                 process_rss_mb=rss_mb,
+                cpu_percent=cpu_pct,
                 disk_total_gb=disk_total_gb,
                 disk_free_gb=disk_free_gb,
                 disk_used_percent=disk_used_pct,

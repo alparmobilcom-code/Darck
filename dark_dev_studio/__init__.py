@@ -322,7 +322,7 @@ class DevStudioService:
 
     def inspect_directory(self, rel_path=".", limit=None) -> Dict[str, Any]:
         """Inspect a project directory tree: structure, sizes, languages."""
-        base = Path(self.base_dir)
+        base = Path(self.base_dir).resolve()
         target = (base / rel_path).resolve() if rel_path else base
         try:
             target.relative_to(base)

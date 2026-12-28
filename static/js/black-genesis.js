@@ -437,6 +437,18 @@
     ctx.stroke();
     ctx.shadowBlur = 0;
 
+    // Layered cosmic iris: outer magenta/blue ring (organic, multi-hue)
+    if (!low && s !== 'OFFLINE') {
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, irisR * 1.04, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0, 217, 255, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.shadowColor = 'rgba(0, 217, 255, 0.6)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
     // Iris radial fibers
     var fibers = low ? 12 : 44;
     for (var f = 0; f < fibers; f++) {

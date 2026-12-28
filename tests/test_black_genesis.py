@@ -317,7 +317,7 @@ class TestBlackGenesisAssets(unittest.TestCase):
         genesis_css = Path("static/css/black-genesis.css").read_text(encoding="utf-8")
         self.assertNotIn("border-radius: 12px !important", genesis_css)
         self.assertNotIn("border-radius: 999px !important", genesis_css)
-        self.assertIn("border-radius: 3px !important", genesis_css)
+        self.assertIn("border-radius: 4px !important", genesis_css)
 
 
 if __name__ == "__main__":

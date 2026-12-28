@@ -756,6 +756,131 @@
     }
   }
 
+  /* ---------------------------------------------------------------------
+   * Dense layout panels (hero side cards, entity badge, metrics, sparklines)
+   * All values come from real backend snapshots. Missing data shows N/A.
+   * ------------------------------------------------------------------- */
+
+  var samples = { cpu: [], ram: [], exec: [] };
+  var SAMPLE_MAX = 30;
+
+  function pushPercentSample(arr, value) {
+    if (value === null || value === undefined || isNaN(Number(value))) return;
+    arr.push(Math.max(0, Math.min(100, Number(value))));
+    if (arr.length > SAMPLE_MAX) arr.shift();
+  }
+
+  function renderSpark(id, arr) {
+    var svg = document.getElementById(id);
+    if (!svg) return;
+    var line = svg.querySelector('polyline');
+    var area = svg.querySelector('polygon');
+    if (!line) return;
+    if (!arr.length) {
+      line.setAttribute('points', '');
+      if (area) area.setAttribute('points', '');
+      return;
+    }
+    var h = 26;
+    var w = 100;
+    var points = arr.map(function (v, i) {
+      var x = arr.length === 1 ? 0 : (i / (arr.length - 1)) * w;
+      return x.toFixed(2) + ',' + (h - (v / 100) * h).toFixed(2);
+    });
+    if (arr.length === 1) points.push('100,' + (h - (arr[0] / 100) * h).toFixed(2));
+    line.setAttribute('points', points.join(' '));
+    if (area) area.setAttribute('points', points.concat(['100,' + h, '0,' + h]).join(' '));
+  }
+
+  // Real scheduler throughput: executed runs per minute over the sampled window.
+  function computeRatePerMinute(total) {
+    if (total === null || total === undefined || isNaN(Number(total))) return null;
+    var value = Number(total);
+    var list = samples.exec;
+    var last = list[list.length - 1];
+    if (!last || last.exec !== value) list.push({ t: Date.now(), exec: value });
+    while (list.length > 40) list.shift();
+    if (list.length < 2) return null;
+    var span = (list[list.length - 1].t - list[0].t) / 60000;
+    if (span < 0.05) return null;
+    return Math.max(0, (list[list.length - 1].exec - list[0].exec) / span);
+  }
+
+  function learningState(mods) {
+    var learningIds = ['neural_evolution', 'deep_void', 'forbidden_vault'];
+    for (var i = 0; i < mods.length; i++) {
+      if (learningIds.indexOf(mods[i].id) !== -1 && mods[i].state === 'PROCESSING') return 'Folyamatban';
+    }
+    return 'Készenlét';
+  }
+
+  function renderDensePanels() {
+    var d = state.data;
+    var online = Boolean(state.online && d);
+    var health = online ? (d.health || {}) : {};
+    var engine = online ? (d.engine || {}) : {};
+    var sched = online ? (d.scheduler || {}) : {};
+    var mods = online ? (d.modules || []) : [];
+    var counts = online ? (d.module_counts || {}) : {};
+
+    // Neural entity badge: green only with a real online backend.
+    var entityBadge = document.getElementById('bgEntityBadge');
+    var entityState = !online ? 'OFFLINE' : (isDegradedPayload(d) ? 'DEGRADED' : 'ONLINE');
+    if (entityBadge) entityBadge.setAttribute('data-state', entityState.toLowerCase());
+    setText('bgEntityState', entityState);
+
+    // System status rail: derived from real engine and module state.
+    var moduleErrors = mods.filter(function (m) { return m.state === 'ERROR'; }).length;
+    var statusKind = !online ? 'offline' : (isDegradedPayload(d) || moduleErrors > 0 ? 'degraded' : 'stable');
+    var badge = document.getElementById('bgSystemStatus');
+    if (badge) badge.setAttribute('data-status', statusKind);
+    setText('bgSystemStatusText', !online ? 'OFFLINE' : (statusKind === 'degraded' ? 'FIGYELMEZTETÉS' : 'STABIL'));
+    setText('bgStatProcess', sched.active_count !== null && sched.active_count !== undefined ? sched.active_count : 'N/A');
+    setText('bgStatErrors', sched.total_failed !== null && sched.total_failed !== undefined ? sched.total_failed : 'N/A');
+    setText('bgStatModules', moduleErrors + ' hiba');
+
+    // Module section title count.
+    var total = mods.length || 9;
+    var operational = mods.filter(function (m) { return m.state === 'OPERATIONAL' || m.state === 'PROCESSING'; }).length;
+    setText('bgModuleCountTitle', online ? (operational + ' / ' + total) : ('— / —'));
+
+    // Mode, learning and real throughput.
+    var rawMode = String(engine.state || '').toLowerCase();
+    var modeLabel = {
+      operational: 'Operational', degraded: 'Degraded', starting: 'Indítás',
+      stopping: 'Leállítás', stopped: 'Leállítva', failed: 'Hiba', shutting_down: 'Leállítás'
+    }[rawMode] || (rawMode ? rawMode.toUpperCase() : 'N/A');
+    setText('bgCoreMode', online ? modeLabel : 'N/A');
+    setText('bgLearningState', online ? learningState(mods) : 'N/A');
+
+    var rate = online ? computeRatePerMinute(sched.total_executed) : null;
+    setText('bgProcessingRate', rate === null ? 'N/A' : rate.toFixed(1) + ' / perc');
+
+    // CPU / RAM history: real samples only, cleared when the backend goes away.
+    if (!online) {
+      samples.cpu.length = 0;
+      samples.ram.length = 0;
+      samples.exec.length = 0;
+    } else {
+      pushPercentSample(samples.cpu, health.cpu_percent);
+      pushPercentSample(samples.ram, health.memory_used_percent);
+    }
+    renderSpark('bgCpuSpark', samples.cpu);
+    renderSpark('bgSysCpuSpark', samples.cpu);
+    renderSpark('bgRamSpark', samples.ram);
+    renderSpark('bgMxCpuSpark', samples.cpu);
+    renderSpark('bgMxRamSpark', samples.ram);
+
+    var cpu = health.cpu_percent;
+    var ram = health.memory_used_percent;
+    setText('bgSysCpu', (cpu === null || cpu === undefined) ? 'N/A' : Number(cpu).toFixed(1) + ' %');
+    setText('bgMxCpuVal', (cpu === null || cpu === undefined) ? 'N/A' : Number(cpu).toFixed(1) + ' %');
+    setText('bgMxRamVal', (ram === null || ram === undefined) ? 'N/A' : Number(ram).toFixed(1) + ' %');
+    // Disk and network I/O are not exposed by the backend: keep them honest.
+    setText('bgMxDiskVal', 'N/A');
+    setText('bgMxNetVal', 'N/A');
+  }
+
   function renderModules() {
     var grid = document.getElementById('bgModuleGrid');
     if (!grid) return;
@@ -1100,6 +1225,7 @@
       renderLogs();
     }
     applyEyeState();
+    renderDensePanels();
   }
 
   /* Central state store bridge: the store polls /api/system-status and we render its snapshots. */

@@ -246,6 +246,50 @@ class TestBlackGenesisAssets(unittest.TestCase):
         self.assertIn('id="bgTermSearch"', overview)
         self.assertIn('maxlength="120"', overview)
 
+    def test_layout_density_pass_markup_and_assets(self) -> None:
+        overview = Path("templates/overview.html").read_text(encoding="utf-8")
+        for token in (
+            'id="bgEntityBadge"', 'id="bgSystemStatus"', 'id="bgModuleCountTitle"',
+            'class="bg-status-rail"', 'class="bg-metrics-panel"', 'id="bgMxCpuSpark"',
+            'id="bgChatPanel"', 'id="bgChatLog"', 'id="bgChatInput"', 'id="bgChatSend"',
+            "DARK_CODEX@genesis:~$", 'id="bgCoreMode"', 'id="bgLearningState"',
+            'id="bgProcessingRate"', "Öntanuló", "Kontextuális", "Adaptív", "Moduláris", "Lokális",
+            "RENDSZER ÁTTEKINTÉS", "VALÓS IDEJŰ METRIKÁK", "AKTÍV MODULOK",
+        ):
+            self.assertIn(token, overview)
+        # Disk and network are not fabricated: they stay N/A.
+        self.assertIn('id="bgMxDiskVal">N/A<', overview)
+        self.assertIn('id="bgMxNetVal">N/A<', overview)
+
+        css = Path("static/css/black-genesis.css").read_text(encoding="utf-8")
+        for token in (
+            "LAYOUT & DENSITY PASS", ".bg-main-grid", ".bg-bottom-grid", ".bg-status-rail",
+            ".bg-spark", ".bg-chat-panel", ".bg-chat-bubble", ".bg-term-prompt",
+            ".sidebar-system", "grid-template-columns: minmax(0, 0.92fr)",
+        ):
+            self.assertIn(token, css)
+        self.assertEqual(css.count("{"), css.count("}"))
+
+        js = Path("static/js/black-genesis.js").read_text(encoding="utf-8")
+        for token in ("renderDensePanels", "renderSpark", "computeRatePerMinute", "bgEntityBadge", "bgSystemStatus", "bgModuleCountTitle"):
+            self.assertIn(token, js)
+
+        chat = Path("static/js/bg-chat.js").read_text(encoding="utf-8")
+        for token in ("/api/chat/conversations", "/api/chat/model-availability", "stream_url", "textContent", "saved.memory_id"):
+            self.assertIn(token, chat)
+        self.assertNotIn("Math.random", chat)
+        self.assertNotIn("innerHTML", chat)
+
+        base = Path("templates/base.html").read_text(encoding="utf-8")
+        self.assertIn("sidebar-system", base)
+        self.assertIn("bg-chat.js", base)
+        for label in ("TELJESÍTMÉNY", "BEÁLLÍTÁSOK", "TÉMÁK", "VISSZAÁLLÍTÁS", "RENDSZERINFÓ"):
+            self.assertIn(label, base)
+
+        settings = Path("templates/settings.html").read_text(encoding="utf-8")
+        self.assertIn('id="themes"', settings)
+        self.assertIn('id="performance"', settings)
+
     def test_part1_tokens_and_default_theme(self) -> None:
         tokens = Path("static/css/tokens.css").read_text(encoding="utf-8")
         expected = {

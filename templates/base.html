@@ -121,6 +121,22 @@
         <a href="{{ url_for('settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}" title="SETTINGS">
           {{ icon('settings', 18) }}<span class="nav-label">SETTINGS</span>
         </a>
+        <div class="nav-group-title sidebar-system">RENDSZER</div>
+        <a href="{{ url_for('settings') }}#performance" class="nav-item" title="TELJESÍTMÉNY">
+          {{ icon('cpu', 18) }}<span class="nav-label">TELJESÍTMÉNY</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}" title="BEÁLLÍTÁSOK">
+          {{ icon('settings', 18) }}<span class="nav-label">BEÁLLÍTÁSOK</span>
+        </a>
+        <a href="{{ url_for('settings') }}#themes" class="nav-item" title="TÉMÁK">
+          {{ icon('eye', 18) }}<span class="nav-label">TÉMÁK</span><span class="nav-badge genesis">BLACK GENESIS</span>
+        </a>
+        <a href="{{ url_for('settings') }}#resetPrefsBtn" class="nav-item" title="VISSZAÁLLÍTÁS">
+          {{ icon('refresh', 18) }}<span class="nav-label">VISSZAÁLLÍTÁS</span>
+        </a>
+        <a href="{{ url_for('system_logs') }}" class="nav-item" title="RENDSZERINFÓ">
+          {{ icon('info', 18) }}<span class="nav-label">RENDSZERINFÓ</span>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
@@ -271,6 +287,7 @@
   <script src="{{ url_for('static', filename='js/engine-live.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/state-store.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/black-genesis.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/bg-chat.js') }}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -7,22 +7,11 @@
 <div class="bg-shell" id="bgShell" aria-label="DARK CODEX BLACK GENESIS vezérlőközpont">
   <header class="bg-title-block">
     <div class="bg-eyebrow">DARK CODEX · NEURAL ENTITY</div>
-    <h1 class="bg-title">DARK CODEX<span>BLACK GENESIS</span></h1>
+    <h1 class="bg-title">DARK CODEX: <span>BLACK GENESIS</span></h1>
     <p class="bg-slogan">THE VOID IS AWAKE.</p>
   </header>
 
-  <section class="bg-hero" aria-label="Központi digitális szem és BLACK CORE panel">
-    <article class="bg-eye-panel" id="bgEyePanel" data-eye-state="UNKNOWN">
-      <div class="bg-eye-stage" id="bgEyeStage">
-        <canvas id="bgEyeCanvas" aria-label="Animált digitális AI-szem, a rendszer valós állapota szerint"></canvas>
-      </div>
-      <div class="bg-eye-hud">
-        <span>DIGITAL EYE · STATE: <strong id="bgEyeState">UNKNOWN</strong></span>
-        <span class="bg-eye-state-chip"><span class="eye-dot" aria-hidden="true"></span><span id="bgEyeStateChipText">UNKNOWN</span></span>
-        <span id="bgBackendChip">BACKEND OFFLINE</span>
-      </div>
-    </article>
-
+  <section class="bg-hero" aria-label="Központi digitális szem, BLACK CORE és rendszerpanel">
     <article class="bg-core-panel" id="bgCorePanel">
       <div class="bg-core-head">
         <div>
@@ -35,46 +24,38 @@
         </div>
       </div>
       <div class="bg-core-body">
-        <div class="bg-metric-grid">
-          <div class="bg-metric">
-            <div class="bg-metric-label">AI-mag állapota</div>
-            <div class="bg-metric-value" id="bgEngineState">N/A</div>
-            <div class="bg-metric-foot" id="bgThreads">N/A</div>
+        <div class="bg-core-rows">
+          <div class="bg-core-row">
+            <span class="k">Állapot</span>
+            <span class="v" id="bgEngineState">N/A</span>
           </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">Aktív folyamatok</div>
-            <div class="bg-metric-value" id="bgActiveTasks">N/A</div>
-            <div class="bg-metric-foot" id="bgActiveTasksFoot">N/A</div>
+          <div class="bg-core-row">
+            <span class="k">Mód</span>
+            <span class="v small" id="bgCoreMode">N/A</span>
           </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">CPU-terhelés</div>
-            <div class="bg-metric-value" id="bgCpuValue">N/A</div>
-            <div class="bg-meter"><div class="bg-meter-fill" id="bgCpuBar"></div></div>
+          <div class="bg-core-row">
+            <span class="k">Tanulás</span>
+            <span class="v small" id="bgLearningState">N/A</span>
           </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">RAM-használat</div>
-            <div class="bg-metric-value" id="bgRamValue">N/A</div>
-            <div class="bg-meter"><div class="bg-meter-fill ram" id="bgRamBar"></div></div>
-            <div class="bg-metric-foot" id="bgRamFoot">N/A</div>
+          <div class="bg-core-row">
+            <span class="k">Feldolgozás</span>
+            <span class="v small" id="bgProcessingRate">N/A</span>
           </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">Rendszer uptime</div>
-            <div class="bg-metric-value" id="bgUptime">N/A</div>
-          </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">Aktív modulok</div>
-            <div class="bg-metric-value" id="bgModulesCount">N/A</div>
-            <div class="bg-metric-foot" id="bgModulesFoot">N/A</div>
-          </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">Feldolgozási idő (utolsó futás)</div>
-            <div class="bg-metric-value small" id="bgLastDuration">N/A</div>
-          </div>
-          <div class="bg-metric">
-            <div class="bg-metric-label">Scheduler</div>
-            <div class="bg-metric-value small" id="bgSchedValue">N/A</div>
+          <div class="bg-core-row stack">
+            <span class="k">Terhelés</span>
+            <span class="v" id="bgCpuValue">N/A</span>
+            <span class="bg-meter"><span class="bg-meter-fill" id="bgCpuBar"></span></span>
+            <svg class="bg-spark" id="bgCpuSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
           </div>
         </div>
+
+        <div class="bg-core-details">
+          <div class="bg-core-detail"><span class="k">Szálak</span><span class="v" id="bgThreads">N/A</span></div>
+          <div class="bg-core-detail"><span class="k">Aktív folyamatok</span><span class="v" id="bgActiveTasks">N/A</span></div>
+          <div class="bg-core-detail"><span class="k">Scheduler</span><span class="v" id="bgSchedValue">N/A</span></div>
+          <div class="bg-core-detail"><span class="k">Futásidő</span><span class="v" id="bgLastDuration">N/A</span></div>
+        </div>
+        <p class="bg-core-note" id="bgActiveTasksFoot">N/A</p>
 
         <div class="bg-events">
           <div class="bg-event-row ok">
@@ -87,51 +68,170 @@
           </div>
         </div>
 
-        <div class="page-actions" style="margin-top:0.2rem;">
+        <div class="page-actions bg-core-actions">
           <a href="{{ url_for('ascension_chat') }}" class="btn btn-primary btn-sm">{{ icon('chat', 14) }} DARK CODEX CHAT</a>
           <a href="{{ url_for('neural_core') }}" class="btn btn-sm">{{ icon('neural', 14) }} Neural Core</a>
         </div>
       </div>
     </article>
-  </section>
 
-  <section class="panel" aria-label="BLACK GENESIS modulok">
-    <div class="panel-header">
-      <div class="panel-title-wrap">
-        {{ icon('layers', 16) }}
-        <h2 class="panel-title">BLACK GENESIS Modulok</h2>
-        <span class="tag tag-ok">Valós állapot</span>
+    <article class="bg-eye-panel" id="bgEyePanel" data-eye-state="UNKNOWN">
+      <div class="bg-eye-stage" id="bgEyeStage">
+        <canvas id="bgEyeCanvas" aria-label="Animált digitális AI-szem, a rendszer valós állapota szerint"></canvas>
       </div>
-      <span class="panel-meta">Belső modulazonosítók változatlanok · kattints a részletekért</span>
-    </div>
-    <div class="bg-module-grid" id="bgModuleGrid" aria-live="polite">
-      <div class="empty-state">Modulállapot betöltése…</div>
-    </div>
-  </section>
+      <div class="bg-eye-hud">
+        <span>DIGITAL EYE · STATE: <strong id="bgEyeState">UNKNOWN</strong></span>
+        <span class="bg-eye-state-chip"><span class="eye-dot" aria-hidden="true"></span><span id="bgEyeStateChipText">UNKNOWN</span></span>
+        <span id="bgBackendChip">BACKEND OFFLINE</span>
+      </div>
+    </article>
 
-  <section class="bg-terminal" aria-label="BLACK GENESIS terminál">
-    <div class="bg-terminal-bar">
-      <div class="bg-terminal-title">
-        <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span>BLACK GENESIS TERMINAL · valós rendszernaplók (csak olvasható)</span>
+    <article class="bg-sys-panel" aria-label="Rendszer áttekintés">
+      <div class="bg-sys-head">
+        <h2>RENDSZER ÁTTEKINTÉS</h2>
+        <span class="bg-sys-sub">Valós host metrikák</span>
       </div>
-      <div class="bg-terminal-controls">
-        <div class="tabs" id="bgTermLevelFilter">
-          <button type="button" class="chip active" data-level="all">ALL</button>
-          <button type="button" class="chip" data-level="INFO">INFO</button>
-          <button type="button" class="chip" data-level="WARNING">WARN</button>
-          <button type="button" class="chip" data-level="ERROR">ERROR</button>
-          <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+      <div class="bg-sys-rows">
+        <div class="bg-sys-row">
+          <div class="bg-sys-row-top"><span class="k">CPU</span><span class="v" id="bgSysCpu">N/A</span></div>
+          <svg class="bg-spark" id="bgSysCpuSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
         </div>
-        <input type="text" class="bg-term-search" id="bgTermSearch" placeholder="Napló keresése…" aria-label="Keresés a rendszernaplókban" autocomplete="off" maxlength="120" spellcheck="false">
-        <label class="bg-term-autoscroll"><input type="checkbox" id="bgTermAutoscroll" checked> auto</label>
-        <button type="button" class="btn btn-sm btn-ghost" id="bgTermRefresh">{{ icon('refresh', 13) }}</button>
+        <div class="bg-sys-row">
+          <div class="bg-sys-row-top"><span class="k">Memória (RAM)</span><span class="v" id="bgRamValue">N/A</span></div>
+          <span class="bg-meter"><span class="bg-meter-fill ram" id="bgRamBar"></span></span>
+          <svg class="bg-spark" id="bgRamSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
+          <span class="bg-sys-foot" id="bgRamFoot">N/A</span>
+        </div>
+        <div class="bg-sys-row">
+          <div class="bg-sys-row-top"><span class="k">Modulok</span><span class="v" id="bgModulesCount">N/A</span></div>
+          <span class="bg-sys-foot" id="bgModulesFoot">N/A</span>
+        </div>
+        <div class="bg-sys-row">
+          <div class="bg-sys-row-top"><span class="k">Uptime</span><span class="v" id="bgUptime">N/A</span></div>
+        </div>
       </div>
+    </article>
+
+    <aside class="bg-status-rail" aria-label="Rendszerállapot">
+      <div class="bg-planet" aria-hidden="true"></div>
+      <div class="bg-status-badge" id="bgSystemStatus" data-status="unknown">
+        <span class="bg-status-label">RENDSZERÁLLAPOT</span>
+        <strong id="bgSystemStatusText">N/A</strong>
+      </div>
+      <ul class="bg-status-list">
+        <li><span>Folyamatok</span><strong id="bgStatProcess">N/A</strong></li>
+        <li><span>Hibák</span><strong id="bgStatErrors">N/A</strong></li>
+        <li><span>Modulok</span><strong id="bgStatModules">N/A</strong></li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="bg-entity-strip" aria-label="Neurális entitás állapota">
+    <span class="bg-entity-badge" id="bgEntityBadge" data-state="unknown">
+      <span class="eye-dot" aria-hidden="true"></span>NEURAL ENTITY: <strong id="bgEntityState">N/A</strong>
+    </span>
+    <div class="bg-state-tabs" aria-label="Neurális állapotmódok">
+      <span>Öntanuló</span>
+      <span>Kontextuális</span>
+      <span>Adaptív</span>
+      <span>Moduláris</span>
+      <span>Lokális</span>
     </div>
-    <div class="bg-terminal-output" id="bgTerminalOutput" role="log" aria-live="polite">
-      <div id="bgTermSysLines"></div>
-      <div id="bgTermLogLines"></div>
-    </div>
+  </section>
+
+  <section class="bg-main-grid" aria-label="Modulok és valós idejű metrikák">
+    <section class="panel bg-modules-panel" aria-label="BLACK GENESIS modulok">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          {{ icon('layers', 16) }}
+          <h2 class="panel-title">AKTÍV MODULOK (<span id="bgModuleCountTitle">— / —</span>)</h2>
+          <span class="tag tag-ok">Valós állapot</span>
+        </div>
+        <span class="panel-meta">Belső modulazonosítók változatlanok · kattints a részletekért</span>
+      </div>
+      <div class="bg-module-grid" id="bgModuleGrid" aria-live="polite">
+        <div class="empty-state">Modulállapot betöltése…</div>
+      </div>
+    </section>
+
+    <aside class="bg-metrics-panel" aria-label="Valós idejű metrikák">
+      <div class="bg-metrics-head">
+        <h2>VALÓS IDEJŰ METRIKÁK</h2>
+        <span class="tag tag-ok">LIVE</span>
+      </div>
+      <div class="bg-metrics-body">
+        <div class="bg-mx-row">
+          <div class="bg-mx-top"><span class="k">CPU terhelés</span><span class="v" id="bgMxCpuVal">N/A</span></div>
+          <svg class="bg-spark" id="bgMxCpuSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
+        </div>
+        <div class="bg-mx-row">
+          <div class="bg-mx-top"><span class="k">Memória használat</span><span class="v" id="bgMxRamVal">N/A</span></div>
+          <svg class="bg-spark" id="bgMxRamSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
+        </div>
+        <div class="bg-mx-row" title="A backend nem szolgáltat lemezmetrikát">
+          <div class="bg-mx-top"><span class="k">Lemez (SSD)</span><span class="v" id="bgMxDiskVal">N/A</span></div>
+          <svg class="bg-spark" id="bgMxDiskSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
+        </div>
+        <div class="bg-mx-row" title="A backend nem szolgáltat hálózati I/O metrikát">
+          <div class="bg-mx-top"><span class="k">Hálózat (I/O)</span><span class="v" id="bgMxNetVal">N/A</span></div>
+          <svg class="bg-spark" id="bgMxNetSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
+        </div>
+        <p class="bg-mx-note">A Lemez és a Hálózat értéket a backend nem adja → N/A. A többi érték valós, 4 másodpercenként frissül.</p>
+      </div>
+    </aside>
+  </section>
+
+  <section class="bg-bottom-grid" aria-label="Terminál és AI interfész">
+    <section class="bg-terminal" aria-label="BLACK GENESIS terminál">
+      <div class="bg-terminal-bar">
+        <div class="bg-terminal-title">
+          <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>BLACK GENESIS TERMINÁL</span>
+        </div>
+        <div class="bg-terminal-controls">
+          <div class="tabs" id="bgTermLevelFilter">
+            <button type="button" class="chip active" data-level="all">ALL</button>
+            <button type="button" class="chip" data-level="INFO">INFO</button>
+            <button type="button" class="chip" data-level="WARNING">WARN</button>
+            <button type="button" class="chip" data-level="ERROR">ERROR</button>
+            <button type="button" class="chip" data-level="DEBUG">DEBUG</button>
+          </div>
+          <input type="text" class="bg-term-search" id="bgTermSearch" placeholder="Napló keresése…" aria-label="Keresés a rendszernaplókban" autocomplete="off" maxlength="120" spellcheck="false">
+          <label class="bg-term-autoscroll"><input type="checkbox" id="bgTermAutoscroll" checked> auto</label>
+          <button type="button" class="btn btn-sm btn-ghost" id="bgTermRefresh" title="Naplók frissítése">{{ icon('refresh', 13) }}</button>
+        </div>
+      </div>
+      <div class="bg-terminal-output" id="bgTerminalOutput" role="log" aria-live="polite">
+        <div id="bgTermSysLines"></div>
+        <div id="bgTermLogLines"></div>
+      </div>
+      <div class="bg-term-prompt" aria-hidden="true">
+        <span class="bg-term-prompt-label">DARK_CODEX@genesis:~$</span>
+        <span class="bg-term-cursor">█</span>
+        <span class="bg-term-readonly">csak olvasható · valós naplók</span>
+      </div>
+    </section>
+
+    <section class="bg-chat-panel" id="bgChatPanel" aria-label="AI interfész – DARK CODEX">
+      <div class="bg-chat-bar">
+        <div class="bg-chat-title">
+          {{ icon('chat', 14) }}
+          <span>AI INTERFÉSZ · DARK CODEX</span>
+        </div>
+        <span class="bg-chat-state" id="bgChatState" data-state="unknown">N/A</span>
+      </div>
+      <div class="bg-chat-log" id="bgChatLog" role="log" aria-live="polite">
+        <p class="bg-chat-empty" id="bgChatEmpty">Írj üzenetet a DARK CODEX-nek. A válasz a helyi chat motoron keresztül érkezik.</p>
+      </div>
+      <form class="bg-chat-form" id="bgChatForm" autocomplete="off">
+        <textarea id="bgChatInput" rows="2" maxlength="4000" spellcheck="false" placeholder="Üzenet a DARK CODEX-nek… (Enter = küldés)" aria-label="Üzenet a DARK CODEX-nek"></textarea>
+        <button type="submit" class="btn btn-primary btn-sm bg-chat-send" id="bgChatSend">{{ icon('arrow_right', 14) }} Küldés</button>
+      </form>
+      <div class="bg-chat-meta">
+        <span id="bgChatModel">Modell: N/A</span>
+        <a href="{{ url_for('ascension_chat') }}">Teljes chat →</a>
+      </div>
+    </section>
   </section>
 </div>
 {# ================= END BLACK GENESIS ================= #}

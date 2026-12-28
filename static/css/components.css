@@ -574,6 +574,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Alert Strip */
+.alert-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0px;
+  border: 1px solid var(--status-warn-border);
+  background: var(--status-warn-bg);
+  color: var(--text-primary);
+  font-family: var(--font-terminal);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.alert-strip svg {
+  width: 14px;
+  height: 14px;
+  color: var(--status-warn);
+  flex-shrink: 0;
+}
+
 /* Tabs & Filter Chips */
 .tabs {
   display: flex;

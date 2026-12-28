@@ -179,6 +179,16 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             chat_status=chat.status() if chat is not None else None,
         )
 
+    @app.route("/ghost-agent")
+    def ghost_agent_page():
+        agent = engine.ghost_agent
+        return render_template(
+            "ghost_agent.html",
+            active_page="ghost_agent",
+            page_title="GHOST AGENT",
+            ghost_status=agent.status() if agent is not None else None,
+        )
+
     @app.route("/system-logs")
     def system_logs():
         return render_template(

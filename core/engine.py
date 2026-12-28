@@ -142,6 +142,11 @@ class NeuralCoreEngine:
         )
         self.registry.register(self.ascension_chat_module, self.context)
 
+        # Phase 13 — Ghost Agent supervised workflows
+        from ghost_agent.module import GhostAgentModule
+        self.ghost_agent_module = GhostAgentModule()
+        self.registry.register(self.ghost_agent_module, self.context)
+
         for desc in planned_unavailable_descriptors():
             self.registry.register_unavailable(
                 desc,
@@ -200,6 +205,12 @@ class NeuralCoreEngine:
     def ascension_chat(self):
         """Return active AscensionChatService instance if operational, else None."""
         mod = getattr(self, "ascension_chat_module", None)
+        return mod.service if mod is not None else None
+
+    @property
+    def ghost_agent(self):
+        """Return active GhostAgentService instance if operational, else None."""
+        mod = getattr(self, "ghost_agent_module", None)
         return mod.service if mod is not None else None
 
     def register_module(self, module: BaseModule) -> None:

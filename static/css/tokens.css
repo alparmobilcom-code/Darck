@@ -1,80 +1,76 @@
 /* ==========================================================================
-   DARCK NEURAL CORE — Design System Tokens (Phase 01 UI)
-   Black, graphite, and deep violet cyberpunk aesthetic
-   Optimized for clarity and low-RAM rendering (4 GB target)
+   DARCK NEURAL CORE — Design System Tokens (Phase 02 UI)
+   Classified Dark Neural Core / Hostile Mainframe theme
+   Deep void background, sharp 0px corners, JetBrains Mono + Rajdhani +
+   Share Tech Mono fonts, acid green / amber / red accents, CRT overlays.
    ========================================================================== */
 
 :root {
-  /* Core Surfaces */
-  --bg-void: #060609;
-  --bg-canvas: #09090f;
-  --bg-shell: #0c0c14;
-  --bg-sidebar: #0a0a11;
-  --bg-surface: rgba(18, 18, 28, 0.82);
-  --bg-surface-solid: #12121c;
-  --bg-surface-elevated: rgba(24, 24, 38, 0.88);
-  --bg-surface-hover: rgba(34, 31, 52, 0.72);
-  --bg-input: rgba(10, 10, 17, 0.9);
-  --bg-terminal: #07070c;
+  /* Core Surfaces (deep void) */
+  --bg-void: #020304;
+  --bg-canvas: #050708;
+  --bg-shell: #0A0D11;
+  --bg-sidebar: #020304;
+  --bg-surface: #0A0D11;
+  --bg-surface-solid: #0A0D11;
+  --bg-surface-elevated: #0F141A;
+  --bg-surface-hover: #0E131C;
+  --bg-input: #050708;
+  --bg-terminal: #020304;
 
-  /* Graphite & Violet Hairline Borders */
-  --border-subtle: rgba(138, 125, 175, 0.13);
-  --border-default: rgba(154, 134, 212, 0.22);
-  --border-strong: rgba(168, 120, 255, 0.42);
-  --border-accent: rgba(168, 85, 247, 0.58);
-  --highlight-top: rgba(255, 255, 255, 0.055);
+  /* Crisp hairline borders */
+  --border-subtle: #1A222C;
+  --border-default: #2B3644;
+  --border-strong: #00FF9C;
+  --border-accent: #00E5FF;
+  --highlight-top: rgba(0, 255, 156, 0.10);
 
-  /* Brand Accent Palette (Deep Violet) */
-  --accent-50: #f3e8ff;
-  --accent-100: #e9d5ff;
-  --accent-200: #d8b4fe;
-  --accent-300: #c084fc;
-  --accent-400: #a855f7;
-  --accent-500: #8b3dff;
-  --accent-600: #722ed1;
-  --accent-700: #5521b5;
-  --accent-900: #231144;
-  --accent-glow: rgba(139, 61, 255, 0.24);
-  --accent-glow-soft: rgba(139, 61, 255, 0.11);
-  --accent-line: rgba(168, 85, 247, 0.65);
+  /* Brand Accent Palette (Acid Green) */
+  --accent-50: #00FF9C;
+  --accent-100: #00FF9C;
+  --accent-200: #00FF9C;
+  --accent-300: #00FF9C;
+  --accent-400: #00FF9C;
+  --accent-500: #00FF9C;
+  --accent-600: #00E5FF;
+  --accent-700: #00E5FF;
+  --accent-900: #00FF9C;
+  --accent-glow: rgba(0, 255, 156, 0.25);
+  --accent-glow-soft: rgba(0, 255, 156, 0.08);
+  --accent-line: #00FF9C;
 
-  /* Secondary Accent (Muted Orchid / Cool Slate-Cyan for subtle data contrast) */
-  --secondary-400: #818cf8;
-  --secondary-soft: rgba(129, 140, 248, 0.14);
-  --cyan-muted: #5eead4;
-  --cyan-soft: rgba(94, 234, 212, 0.1);
+  /* Semantic Status Colors (acid / amber / red) */
+  --status-ok: #00FF9C;
+  --status-ok-bg: rgba(0, 255, 156, 0.10);
+  --status-ok-border: #00FF9C;
 
-  /* Semantic Status Colors (restrained saturation) */
-  --status-ok: #34d399;
-  --status-ok-bg: rgba(52, 211, 153, 0.1);
-  --status-ok-border: rgba(52, 211, 153, 0.28);
+  --status-warn: #FFB000;
+  --status-warn-bg: rgba(255, 176, 0, 0.10);
+  --status-warn-border: #FFB000;
 
-  --status-warn: #fbbf24;
-  --status-warn-bg: rgba(251, 191, 36, 0.1);
-  --status-warn-border: rgba(251, 191, 36, 0.28);
+  --status-danger: #FF2E2E;
+  --status-danger-bg: rgba(255, 46, 46, 0.10);
+  --status-danger-border: #FF2E2E;
 
-  --status-danger: #f87171;
-  --status-danger-bg: rgba(248, 113, 113, 0.1);
-  --status-danger-border: rgba(248, 113, 113, 0.28);
+  --status-info: #00E5FF;
+  --status-info-bg: rgba(0, 229, 255, 0.10);
+  --status-info-border: #00E5FF;
 
-  --status-info: #a78bfa;
-  --status-info-bg: rgba(167, 139, 250, 0.12);
-  --status-info-border: rgba(167, 139, 250, 0.3);
-
-  --status-demo: #c084fc;
-  --status-demo-bg: rgba(139, 61, 255, 0.12);
-  --status-demo-border: rgba(168, 85, 247, 0.32);
+  --status-demo: #00FF9C;
+  --status-demo-bg: rgba(0, 255, 156, 0.10);
+  --status-demo-border: #00FF9C;
 
   /* Typography */
-  --font-display: "Rajdhani", "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-sans: "Space Grotesk", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", ui-monospace, monospace;
+  --font-display: "Rajdhani", "Share Tech Mono", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", "Share Tech Mono", "Cascadia Code", "Fira Code", "Consolas", ui-monospace, monospace;
+  --font-terminal: "Share Tech Mono", "JetBrains Mono", ui-monospace, monospace;
 
-  --text-primary: #eeeaf7;
-  --text-secondary: #a8a2bc;
-  --text-muted: #706a86;
-  --text-faint: #4c475f;
-  --text-inverse: #09090f;
+  --text-primary: #C9D3DE;
+  --text-secondary: #5B6674;
+  --text-muted: #2C3540;
+  --text-faint: #1A222C;
+  --text-inverse: #020304;
 
   --text-xs: 0.72rem;
   --text-sm: 0.8125rem;
@@ -93,12 +89,12 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
-  /* Radii */
-  --radius-xs: 4px;
-  --radius-sm: 7px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
+  /* Radii — sharp 0px corners (max 2px) */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-pill: 0px;
 
   /* Layout Dimensions */
   --sidebar-width: 248px;
@@ -106,14 +102,14 @@
   --topbar-height: 62px;
   --mobile-nav-height: 60px;
 
-  /* Shadows & Subtle Glass (kept modest for 4 GB RAM GPUs) */
-  --glass-blur: 8px;
-  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--highlight-top);
-  --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px var(--border-default);
-  --shadow-glow: 0 0 22px var(--accent-glow-soft);
+  /* Shadows — no soft neon box-shadow on panels; crisp 1px borders only */
+  --glass-blur: 0px;
+  --shadow-panel: 0 0 0 0 transparent, inset 0 0 0 0 transparent;
+  --shadow-elevated: 0 0 0 0 transparent;
+  --shadow-glow: 0 0 0 0 transparent;
 
   /* Motion */
-  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ui: linear;
   --dur-fast: 140ms;
   --dur-med: 220ms;
   --dur-slow: 360ms;
@@ -131,43 +127,13 @@
   --z-toast: 120;
 }
 
-/* Optional Theme Variants (switched cleanly via Settings / core.js) */
-[data-theme="obsidian"] {
-  --bg-void: #030305;
-  --bg-canvas: #050508;
-  --bg-shell: #07070c;
-  --bg-sidebar: #06060a;
-  --bg-surface: rgba(12, 12, 19, 0.9);
-  --bg-surface-solid: #0c0c13;
-  --bg-surface-elevated: rgba(18, 18, 28, 0.94);
-  --accent-400: #9f67ff;
-  --accent-500: #7c3aed;
-  --accent-glow: rgba(124, 58, 237, 0.18);
-  --border-subtle: rgba(140, 120, 190, 0.1);
-}
-
-[data-theme="indigo-violet"] {
-  --accent-300: #a5b4fc;
-  --accent-400: #818cf8;
-  --accent-500: #6366f1;
-  --accent-600: #4f46e5;
-  --accent-glow: rgba(99, 102, 241, 0.22);
-  --accent-glow-soft: rgba(99, 102, 241, 0.11);
-  --accent-line: rgba(129, 140, 248, 0.65);
-  --border-strong: rgba(129, 140, 248, 0.42);
-  --border-accent: rgba(129, 140, 248, 0.56);
-  --status-demo: #a5b4fc;
-  --status-demo-bg: rgba(99, 102, 241, 0.12);
-  --status-demo-border: rgba(129, 140, 248, 0.34);
-}
-
-/* Low-Power / 4 GB RAM Performance Mode */
+/* Low-Power / 4 GB RAM Performance Mode — disable animations, keep crisp look */
 [data-perf="low"] {
   --glass-blur: 0px;
-  --shadow-panel: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--highlight-top);
-  --shadow-glow: none;
-  --bg-surface: #11111b;
-  --bg-surface-elevated: #171725;
+  --shadow-panel: 0 0 0 0 transparent;
+  --shadow-glow: 0 0 0 0 transparent;
+  --bg-surface: #0A0D11;
+  --bg-surface-elevated: #0F141A;
 }
 
 [data-perf="low"] .panel,

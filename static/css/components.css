@@ -167,6 +167,69 @@
   border-color: var(--status-info-border);
 }
 
+/* Status Badges — Classified theme with ■ prefix, inset glow, blink on LOCKED */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 2px 8px;
+  border-radius: 0px;
+  font-family: var(--font-terminal);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px var(--border-default);
+}
+
+.status-badge::before {
+  content: "■";
+  font-family: var(--font-terminal);
+  font-size: 0.6rem;
+}
+
+.status-badge.ok {
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+  box-shadow: inset 0 0 8px var(--status-ok-bg), inset 0 0 0 1px var(--status-ok);
+}
+
+.status-badge.ok::before {
+  color: var(--status-ok);
+}
+
+.status-badge.warn {
+  color: var(--status-warn);
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+  box-shadow: inset 0 0 8px var(--status-warn-bg), inset 0 0 0 1px var(--status-warn);
+}
+
+.status-badge.warn::before {
+  color: var(--status-warn);
+}
+
+.status-badge.danger {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  box-shadow: inset 0 0 8px var(--status-danger-bg), inset 0 0 0 1px var(--status-danger);
+}
+
+.status-badge.danger::before {
+  color: var(--status-danger);
+}
+
+.status-badge.locked {
+  animation: status-blink 1.5s linear infinite;
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; box-shadow: inset 0 0 8px var(--status-danger-bg), inset 0 0 0 1px var(--status-danger); }
+  50% { opacity: 0.45; box-shadow: inset 0 0 4px var(--status-danger-bg), inset 0 0 0 1px var(--status-danger); }
+}
 /* Buttons */
 .btn {
   display: inline-flex;

@@ -283,8 +283,18 @@ class TestBlackGenesisAssets(unittest.TestCase):
         base = Path("templates/base.html").read_text(encoding="utf-8")
         self.assertIn("sidebar-system", base)
         self.assertIn("bg-chat.js", base)
-        for label in ("TELJESÍTMÉNY", "BEÁLLÍTÁSOK", "TÉMÁK", "VISSZAÁLLÍTÁS", "RENDSZERINFÓ"):
+        for label in (
+            "OVERVIEW", "BLACK CORE", "SHADOW ARCHIVE", "CODEX ENGINE", "OBSIDIAN SHIELD",
+            "DEEP VOID", "PHANTOM MATRIX", "NEURAL EVOLUTION", "FORBIDDEN VAULT", "BLACK BOX",
+            ">SYSTEM<", "PERFORMANCE", "SETTINGS", "THEMES", "RESET", "SYSTEM INFO",
+        ):
             self.assertIn(label, base)
+
+        for token in (
+            "v2.0.0 - BLACK GENESIS", "Saját fejlesztésű AI vezérlőközpont",
+            "bg-header", "bg-header-actions", "bg-right-panel",
+        ):
+            self.assertIn(token, overview)
 
         settings = Path("templates/settings.html").read_text(encoding="utf-8")
         self.assertIn('id="themes"', settings)

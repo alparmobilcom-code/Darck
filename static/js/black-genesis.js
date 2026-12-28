@@ -773,8 +773,9 @@
    * All values come from real backend snapshots. Missing data shows N/A.
    * ------------------------------------------------------------------- */
 
-  var samples = { cpu: [], ram: [], exec: [] };
+  var samples = { cpu: [], ram: [], exec: [], disk: [], net: [] };
   var SAMPLE_MAX = 30;
+  var RATE_MAX = 30; // MB/s history cap
 
   function pushPercentSample(arr, value) {
     if (value === null || value === undefined || isNaN(Number(value))) return;
@@ -802,6 +803,36 @@
     if (arr.length === 1) points.push('100,' + (h - (arr[0] / 100) * h).toFixed(2));
     line.setAttribute('points', points.join(' '));
     if (area) area.setAttribute('points', points.concat(['100,' + h, '0,' + h]).join(' '));
+  }
+
+  // Live line chart for rate series in MB/s. Scales to the sampled maximum.
+  function renderSparkMbps(id, arr) {
+    var svg = document.getElementById(id);
+    if (!svg) return;
+    var line = svg.querySelector('polyline');
+    var area = svg.querySelector('polygon');
+    if (!line) return;
+    if (!arr.length) {
+      line.setAttribute('points', '');
+      if (area) area.setAttribute('points', '');
+      return;
+    }
+    var h = 26;
+    var w = 100;
+    var peak = Math.max.apply(null, arr.concat([1]));
+    var points = arr.map(function (v, i) {
+      var x = arr.length === 1 ? 0 : (i / (arr.length - 1)) * w;
+      return x.toFixed(2) + ',' + (h - (Math.max(0, v) / peak) * h * 0.9).toFixed(2);
+    });
+    if (arr.length === 1) points.push('100,' + (h - (Math.max(0, arr[0]) / peak) * h * 0.9).toFixed(2));
+    line.setAttribute('points', points.join(' '));
+    if (area) area.setAttribute('points', points.concat(['100,' + h, '0,' + h]).join(' '));
+  }
+
+  function pushRateSample(arr, value) {
+    if (value === null || value === undefined || isNaN(Number(value))) return;
+    arr.push(Math.max(0, Number(value)));
+    if (arr.length > SAMPLE_MAX) arr.shift();
   }
 
   // Real scheduler throughput: executed runs per minute over the sampled window.
@@ -854,7 +885,7 @@
     // Module section title count.
     var total = mods.length || 9;
     var operational = mods.filter(function (m) { return m.state === 'OPERATIONAL' || m.state === 'PROCESSING'; }).length;
-    setText('bgModuleCountTitle', online ? (operational + ' / ' + total) : ('— / —'));
+    setText('bgModuleCountTitle', online ? (operational + '/' + total) : ('— / —'));
 
     // Mode, learning and real throughput.
     var rawMode = String(engine.state || '').toLowerCase();
@@ -873,24 +904,32 @@
       samples.cpu.length = 0;
       samples.ram.length = 0;
       samples.exec.length = 0;
+      samples.disk.length = 0;
+      samples.net.length = 0;
     } else {
       pushPercentSample(samples.cpu, health.cpu_percent);
       pushPercentSample(samples.ram, health.memory_used_percent);
+      pushPercentSample(samples.disk, health.disk_used_percent);
+      pushRateSample(samples.net, health.net_io_mb_s);
     }
     renderSpark('bgCpuSpark', samples.cpu);
     renderSpark('bgSysCpuSpark', samples.cpu);
     renderSpark('bgRamSpark', samples.ram);
     renderSpark('bgMxCpuSpark', samples.cpu);
     renderSpark('bgMxRamSpark', samples.ram);
+    renderSpark('bgMxDiskSpark', samples.disk);
+    renderSparkMbps('bgMxNetSpark', samples.net);
 
     var cpu = health.cpu_percent;
     var ram = health.memory_used_percent;
+    var diskPct = health.disk_used_percent;
+    var netIo = health.net_io_mb_s;
     setText('bgSysCpu', (cpu === null || cpu === undefined) ? 'N/A' : Number(cpu).toFixed(1) + ' %');
     setText('bgMxCpuVal', (cpu === null || cpu === undefined) ? 'N/A' : Number(cpu).toFixed(1) + ' %');
     setText('bgMxRamVal', (ram === null || ram === undefined) ? 'N/A' : Number(ram).toFixed(1) + ' %');
-    // Disk and network I/O are not exposed by the backend: keep them honest.
-    setText('bgMxDiskVal', 'N/A');
-    setText('bgMxNetVal', 'N/A');
+    // Real OS counters only; missing counters stay N/A.
+    setText('bgMxDiskVal', (diskPct === null || diskPct === undefined) ? 'N/A' : Number(diskPct).toFixed(1) + ' %');
+    setText('bgMxNetVal', (netIo === null || netIo === undefined) ? 'N/A' : Number(netIo).toFixed(2) + ' MB/s');
   }
 
   function renderModules() {
@@ -908,20 +947,20 @@
     if (!mods.length) {
       // Backend offline or module list unavailable: render honest UNKNOWN placeholders
       var fallback = [
-        ['black_core', 'BLACK CORE', 'Neurális mag', 'neural_core', 'neural'],
-        ['shadow_archive', 'SHADOW ARCHIVE', 'Árnyékmemória', 'shadow_memory', 'memory'],
-        ['codex_engine', 'CODEX ENGINE', 'Kódintelligencia', 'code_intelligence', 'code'],
-        ['obsidian_shield', 'OBSIDIAN SHIELD', 'Sötét pajzs', 'dark_shield', 'shield'],
-        ['deep_void', 'DEEP VOID', 'Mély olvasó', 'deep_reader', 'reader'],
-        ['phantom_matrix', 'PHANTOM MATRIX', 'Szimulációs motor', 'simulation_engine_page', 'sim'],
-        ['neural_evolution', 'NEURAL EVOLUTION', 'Automatikus tanulás', 'auto_learn', 'autolearn'],
-        ['forbidden_vault', 'FORBIDDEN VAULT', 'Tudástároló', 'knowledge_vault', 'vault'],
-        ['black_box', 'BLACK BOX', 'Rendszernaplók', 'system_logs', 'logs']
+        ['black_core', 'BLACK CORE', 'Neurális mag', 'Neurális mag (core)', 'neural_core', 'neural'],
+        ['shadow_archive', 'SHADOW ARCHIVE', 'Árnyékmemória', 'Árnyékmemória (storage)', 'shadow_memory', 'memory'],
+        ['codex_engine', 'CODEX ENGINE', 'Kódintelligencia', 'Kódintelligencia (cognition)', 'code_intelligence', 'code'],
+        ['obsidian_shield', 'OBSIDIAN SHIELD', 'Sötét pajzs', 'Sötét pajzs (security)', 'dark_shield', 'shield'],
+        ['deep_void', 'DEEP VOID', 'Mély olvasó', 'Mély olvasó (analysis)', 'deep_reader', 'reader'],
+        ['phantom_matrix', 'PHANTOM MATRIX', 'Szimulációs motor', 'Szimulációs motor (simulation)', 'simulation_engine_page', 'sim'],
+        ['neural_evolution', 'NEURAL EVOLUTION', 'Automatikus tanulás', 'Automatikus tanulás (evolution)', 'auto_learn', 'autolearn'],
+        ['forbidden_vault', 'FORBIDDEN VAULT', 'Tudástároló', 'Tudástároló (knowledge)', 'knowledge_vault', 'vault'],
+        ['black_box', 'BLACK BOX', 'Rendszernaplók', 'Rendszernaplók (logs)', 'system_logs', 'logs']
       ];
       fallback.forEach(function (row) {
         grid.appendChild(buildModuleCard({
-          id: row[0], name: row[1], subtitle: row[2], state: 'UNKNOWN',
-          raw_state: 'unavailable', endpoint: row[3], iconKey: row[4],
+          id: row[0], name: row[1], subtitle: row[2], description: row[3], state: 'UNKNOWN',
+          raw_state: 'unavailable', endpoint: row[4], iconKey: row[5],
           detail: 'Backend állapot nem elérhető.', activity: 'idle', last_error: null, error_count: 0
         }, urls));
       });
@@ -986,14 +1025,12 @@
           '<span class="bg-mod-state" data-state="' + esc(m.state) + '">' + esc(m.state) + '</span>' +
         '</span>' +
       '</div>' +
-      '<div>' +
-        '<div class="bg-module-name">' + esc(m.name) + '</div>' +
-        '<div class="bg-module-sub">' + esc(m.subtitle) + '</div>' +
-      '</div>' +
+      '<span class="bg-mod-statusbar" data-state="' + esc(m.state) + '" aria-hidden="true"><span></span></span>' +
+      '<div class="bg-module-name">' + esc(m.name) + '</div>' +
       (errorText
         ? '<div class="bg-mod-error" title="' + esc(errorText) + '"><span class="bg-mod-error-mark" aria-hidden="true">!</span><span class="bg-mod-error-text">' + esc(errorText) + '</span></div>'
         : '') +
-      '<p class="bg-module-desc">' + esc(m.detail || 'Valós modulállapot a központi motortól.') + '</p>' +
+      '<p class="bg-module-desc">' + esc(m.description || m.detail || 'Valós modulállapot a központi motortól.') + '</p>' +
       '<div class="bg-module-foot">' +
         '<span>Phase ' + esc(m.phase || '—') + (m.error_count ? ' · ' + esc(m.error_count) + ' hiba' : '') + '</span>' +
         '<span class="bg-open">Részletek →</span>' +

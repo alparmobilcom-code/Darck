@@ -5,10 +5,22 @@
 {% block content %}
 {# ================= DARK CODEX: BLACK GENESIS (visible in black-genesis theme) ================= #}
 <div class="bg-shell" id="bgShell" aria-label="DARK CODEX BLACK GENESIS vezérlőközpont">
-  <header class="bg-title-block">
-    <div class="bg-eyebrow">DARK CODEX · NEURAL ENTITY</div>
-    <h1 class="bg-title">DARK CODEX: <span>BLACK GENESIS</span></h1>
-    <p class="bg-slogan">THE VOID IS AWAKE.</p>
+  <header class="bg-header" aria-label="DARK CODEX BLACK GENESIS fejléc">
+    <div class="bg-title-block">
+      <div class="bg-eyebrow">DARK CODEX · NEURAL ENTITY</div>
+      <h1 class="bg-title">DARK CODEX: <span>BLACK GENESIS</span></h1>
+      <p class="bg-slogan">THE VOID IS AWAKE.</p>
+    </div>
+    <div class="bg-header-meta">
+      <span class="bg-version-badge">v2.0.0 - BLACK GENESIS</span>
+      <span class="bg-tagline">Saját fejlesztésű AI vezérlőközpont</span>
+    </div>
+    <div class="bg-header-actions" aria-label="Gyors műveletek">
+      <button type="button" class="bg-icon-btn js-toast-btn" data-toast="Nincs új értesítés." title="Notifications" aria-label="Notifications">{{ icon('bell', 16) }}</button>
+      <a href="{{ url_for('settings') }}" class="bg-icon-btn" title="Settings" aria-label="Settings">{{ icon('settings', 16) }}</a>
+      <button type="button" class="bg-icon-btn js-toast-btn" data-toast="DARK CODEX: BLACK GENESIS v2.0.0 – Saját fejlesztésű AI vezérlőközpont." title="Help" aria-label="Help">{{ icon('help', 16) }}</button>
+      <button type="button" class="bg-icon-btn js-toast-btn" data-toast="Helyi munkamenet · nincs bejelentkezve." title="User" aria-label="User">{{ icon('user', 16) }}</button>
+    </div>
   </header>
 
   <section class="bg-hero" aria-label="Központi digitális szem, BLACK CORE és rendszerpanel">
@@ -86,6 +98,7 @@
       </div>
     </article>
 
+    <div class="bg-right-panel">
     <article class="bg-sys-panel" aria-label="Rendszer áttekintés">
       <div class="bg-sys-head">
         <h2>RENDSZER ÁTTEKINTÉS</h2>
@@ -124,6 +137,7 @@
         <li><span>Modulok</span><strong id="bgStatModules">N/A</strong></li>
       </ul>
     </aside>
+    </div>
   </section>
 
   <section class="bg-entity-strip" aria-label="Neurális entitás állapota">
@@ -168,15 +182,15 @@
           <div class="bg-mx-top"><span class="k">Memória használat</span><span class="v" id="bgMxRamVal">N/A</span></div>
           <svg class="bg-spark" id="bgMxRamSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
         </div>
-        <div class="bg-mx-row" title="A backend nem szolgáltat lemezmetrikát">
+        <div class="bg-mx-row" title="Valós lemezhasználat (SSD, %) az operációs rendszer számlálójából">
           <div class="bg-mx-top"><span class="k">Lemez (SSD)</span><span class="v" id="bgMxDiskVal">N/A</span></div>
           <svg class="bg-spark" id="bgMxDiskSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
         </div>
-        <div class="bg-mx-row" title="A backend nem szolgáltat hálózati I/O metrikát">
+        <div class="bg-mx-row" title="Valós hálózati I/O (MB/s) az operációs rendszer számlálóiból">
           <div class="bg-mx-top"><span class="k">Hálózat (I/O)</span><span class="v" id="bgMxNetVal">N/A</span></div>
           <svg class="bg-spark" id="bgMxNetSpark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><polygon class="bg-spark-area" points=""></polygon><polyline points=""></polyline></svg>
         </div>
-        <p class="bg-mx-note">A Lemez és a Hálózat értéket a backend nem adja → N/A. A többi érték valós, 4 másodpercenként frissül.</p>
+        <p class="bg-mx-note">Valós értékek, 4 másodpercenként frissülnek. Ha az operációs rendszer nem ad számlálót, az érték N/A.</p>
       </div>
     </aside>
   </section>

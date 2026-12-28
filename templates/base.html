@@ -69,73 +69,53 @@
       </div>
 
       <nav class="sidebar-nav">
-        <div class="nav-group-title">Command</div>
+        <div class="nav-group-title">Navigation</div>
         <a href="{{ url_for('overview') }}" class="nav-item {% if active_page == 'overview' %}active{% endif %}" title="OVERVIEW">
           {{ icon('overview', 18) }}<span class="nav-label">OVERVIEW</span>
         </a>
-        <a href="{{ url_for('neural_core') }}" class="nav-item {% if active_page == 'neural_core' %}active{% endif %}" title="NEURAL CORE">
-          {{ icon('neural', 18) }}<span class="nav-label">NEURAL CORE</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('neural_core') }}" class="nav-item {% if active_page == 'neural_core' %}active{% endif %}" title="BLACK CORE">
+          {{ icon('neural', 18) }}<span class="nav-label">BLACK CORE</span>
         </a>
-        <a href="{{ url_for('ascension_chat') }}" class="nav-item {% if active_page == 'ascension_chat' %}active{% endif %}" title="ASCENSION CHAT">
-          {{ icon('chat', 18) }}<span class="nav-label">ASCENSION CHAT</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('shadow_memory') }}" class="nav-item {% if active_page == 'shadow_memory' %}active{% endif %}" title="SHADOW ARCHIVE">
+          {{ icon('memory', 18) }}<span class="nav-label">SHADOW ARCHIVE</span>
         </a>
-
-        <div class="nav-group-title">Acquisition &amp; Memory</div>
-        <a href="{{ url_for('web_hunter') }}" class="nav-item {% if active_page == 'web_hunter' %}active{% endif %}" title="WEB HUNTER">
-          {{ icon('hunter', 18) }}<span class="nav-label">WEB HUNTER</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('code_intelligence') }}" class="nav-item {% if active_page == 'code_intelligence' %}active{% endif %}" title="CODEX ENGINE">
+          {{ icon('code', 18) }}<span class="nav-label">CODEX ENGINE</span>
         </a>
-        <a href="{{ url_for('knowledge_vault') }}" class="nav-item {% if active_page == 'knowledge_vault' %}active{% endif %}" title="KNOWLEDGE VAULT">
-          {{ icon('vault', 18) }}<span class="nav-label">KNOWLEDGE VAULT</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('dark_shield') }}" class="nav-item {% if active_page == 'dark_shield' %}active{% endif %}" title="OBSIDIAN SHIELD">
+          {{ icon('shield', 18) }}<span class="nav-label">OBSIDIAN SHIELD</span>
         </a>
-        <a href="{{ url_for('shadow_memory') }}" class="nav-item {% if active_page == 'shadow_memory' %}active{% endif %}" title="SHADOW MEMORY">
-          {{ icon('memory', 18) }}<span class="nav-label">SHADOW MEMORY</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('deep_reader') }}" class="nav-item {% if active_page == 'deep_reader' %}active{% endif %}" title="DEEP VOID">
+          {{ icon('reader', 18) }}<span class="nav-label">DEEP VOID</span>
         </a>
-        <a href="{{ url_for('auto_learn') }}" class="nav-item {% if active_page == 'auto_learn' %}active{% endif %}" title="AUTO LEARN">
-          {{ icon('autolearn', 18) }}<span class="nav-label">AUTO LEARN</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('simulation_engine_page') }}" class="nav-item {% if active_page == 'simulation_engine' %}active{% endif %}" title="PHANTOM MATRIX">
+          {{ icon('sim', 18) }}<span class="nav-label">PHANTOM MATRIX</span>
         </a>
-
-        <div class="nav-group-title">Cognition</div>
-        <a href="{{ url_for('deep_reader') }}" class="nav-item {% if active_page == 'deep_reader' %}active{% endif %}" title="DEEP READER">
-          {{ icon('reader', 18) }}<span class="nav-label">DEEP READER</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('auto_learn') }}" class="nav-item {% if active_page == 'auto_learn' %}active{% endif %}" title="NEURAL EVOLUTION">
+          {{ icon('autolearn', 18) }}<span class="nav-label">NEURAL EVOLUTION</span>
         </a>
-        <a href="{{ url_for('code_intelligence') }}" class="nav-item {% if active_page == 'code_intelligence' %}active{% endif %}" title="CODE INTELLIGENCE">
-          {{ icon('code', 18) }}<span class="nav-label">CODE INTELLIGENCE</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('knowledge_vault') }}" class="nav-item {% if active_page == 'knowledge_vault' %}active{% endif %}" title="FORBIDDEN VAULT">
+          {{ icon('vault', 18) }}<span class="nav-label">FORBIDDEN VAULT</span>
         </a>
-        <a href="{{ url_for('ghost_agent_page') }}" class="nav-item {% if active_page == 'ghost_agent' %}active{% endif %}" title="GHOST AGENT">
-          {{ icon('ghost', 18) }}<span class="nav-label">GHOST AGENT</span><span class="nav-badge">LIVE</span>
+        <a href="{{ url_for('system_logs') }}" class="nav-item {% if active_page == 'system_logs' %}active{% endif %}" title="BLACK BOX">
+          {{ icon('logs', 18) }}<span class="nav-label">BLACK BOX</span>
         </a>
 
-        <div class="nav-group-title">Defense &amp; System</div>
-        <a href="{{ url_for('dark_shield') }}" class="nav-item {% if active_page == 'dark_shield' %}active{% endif %}" title="DARK SHIELD">
-          {{ icon('shield', 18) }}<span class="nav-label">DARK SHIELD</span>
-        </a>
-        <a href="{{ url_for('dark_evolution') }}" class="nav-item {% if active_page == 'dark_evolution' %}active{% endif %}" title="DARK EVOLUTION">
-          {{ icon('evolution', 18) }}<span class="nav-label">DARK EVOLUTION</span><span class="nav-badge">LIVE</span>
-        </a>
-        <a href="{{ url_for('simulation_engine_page') }}" class="nav-item {% if active_page == 'simulation_engine' %}active{% endif %}" title="SIMULATION ENGINE">
-          {{ icon('sim', 18) }}<span class="nav-label">SIMULATION ENGINE</span><span class="nav-badge">PHASE 14</span>
-        </a>
-        <a href="{{ url_for('system_logs') }}" class="nav-item {% if active_page == 'system_logs' %}active{% endif %}" title="SYSTEM LOGS">
-          {{ icon('logs', 18) }}<span class="nav-label">SYSTEM LOGS</span>
+        <div class="nav-group-title sidebar-system">SYSTEM</div>
+        <a href="{{ url_for('settings') }}#performance" class="nav-item" title="PERFORMANCE">
+          {{ icon('cpu', 18) }}<span class="nav-label">PERFORMANCE</span>
         </a>
         <a href="{{ url_for('settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}" title="SETTINGS">
           {{ icon('settings', 18) }}<span class="nav-label">SETTINGS</span>
         </a>
-        <div class="nav-group-title sidebar-system">RENDSZER</div>
-        <a href="{{ url_for('settings') }}#performance" class="nav-item" title="TELJESÍTMÉNY">
-          {{ icon('cpu', 18) }}<span class="nav-label">TELJESÍTMÉNY</span>
+        <a href="{{ url_for('settings') }}#themes" class="nav-item" title="THEMES">
+          {{ icon('eye', 18) }}<span class="nav-label">THEMES</span><span class="nav-badge genesis">BLACK GENESIS</span>
         </a>
-        <a href="{{ url_for('settings') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}" title="BEÁLLÍTÁSOK">
-          {{ icon('settings', 18) }}<span class="nav-label">BEÁLLÍTÁSOK</span>
+        <a href="{{ url_for('settings') }}#resetPrefsBtn" class="nav-item" title="RESET">
+          {{ icon('refresh', 18) }}<span class="nav-label">RESET</span>
         </a>
-        <a href="{{ url_for('settings') }}#themes" class="nav-item" title="TÉMÁK">
-          {{ icon('eye', 18) }}<span class="nav-label">TÉMÁK</span><span class="nav-badge genesis">BLACK GENESIS</span>
-        </a>
-        <a href="{{ url_for('settings') }}#resetPrefsBtn" class="nav-item" title="VISSZAÁLLÍTÁS">
-          {{ icon('refresh', 18) }}<span class="nav-label">VISSZAÁLLÍTÁS</span>
-        </a>
-        <a href="{{ url_for('system_logs') }}" class="nav-item" title="RENDSZERINFÓ">
-          {{ icon('info', 18) }}<span class="nav-label">RENDSZERINFÓ</span>
+        <a href="{{ url_for('system_logs') }}" class="nav-item" title="SYSTEM INFO">
+          {{ icon('info', 18) }}<span class="nav-label">SYSTEM INFO</span>
         </a>
       </nav>
 

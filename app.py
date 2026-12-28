@@ -433,19 +433,19 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
             return state_map.get(raw, "UNKNOWN"), raw, rec
 
         definitions = [
-            ("black_core", "BLACK CORE", "Neurális mag", "__core__", "neural_core"),
-            ("shadow_archive", "SHADOW ARCHIVE", "Árnyékmemória", "shadow_memory", "shadow_memory"),
-            ("codex_engine", "CODEX ENGINE", "Kódintelligencia", "code_intelligence", "code_intelligence"),
-            ("obsidian_shield", "OBSIDIAN SHIELD", "Sötét pajzs", "dark_shield", "dark_shield"),
-            ("deep_void", "DEEP VOID", "Mély olvasó", "deep_reader", "deep_reader"),
-            ("phantom_matrix", "PHANTOM MATRIX", "Szimulációs motor", "simulation_engine", "simulation_engine_page"),
-            ("neural_evolution", "NEURAL EVOLUTION", "Automatikus tanulás", "auto_learn", "auto_learn"),
-            ("forbidden_vault", "FORBIDDEN VAULT", "Tudástároló", "knowledge_vault", "knowledge_vault"),
-            ("black_box", "BLACK BOX", "Rendszernaplók", "structured_logger", "system_logs"),
+            ("black_core", "BLACK CORE", "Neurális mag", "__core__", "neural_core", "Neurális mag (core)"),
+            ("shadow_archive", "SHADOW ARCHIVE", "Árnyékmemória", "shadow_memory", "shadow_memory", "Árnyékmemória (storage)"),
+            ("codex_engine", "CODEX ENGINE", "Kódintelligencia", "code_intelligence", "code_intelligence", "Kódintelligencia (cognition)"),
+            ("obsidian_shield", "OBSIDIAN SHIELD", "Sötét pajzs", "dark_shield", "dark_shield", "Sötét pajzs (security)"),
+            ("deep_void", "DEEP VOID", "Mély olvasó", "deep_reader", "deep_reader", "Mély olvasó (analysis)"),
+            ("phantom_matrix", "PHANTOM MATRIX", "Szimulációs motor", "simulation_engine", "simulation_engine_page", "Szimulációs motor (simulation)"),
+            ("neural_evolution", "NEURAL EVOLUTION", "Automatikus tanulás", "auto_learn", "auto_learn", "Automatikus tanulás (evolution)"),
+            ("forbidden_vault", "FORBIDDEN VAULT", "Tudástároló", "knowledge_vault", "knowledge_vault", "Tudástároló (knowledge)"),
+            ("black_box", "BLACK BOX", "Rendszernaplók", "structured_logger", "system_logs", "Rendszernaplók (logs)"),
         ]
 
         codex_modules = []
-        for codex_id, label, subtitle, internal, endpoint in definitions:
+        for codex_id, label, subtitle, internal, endpoint, description in definitions:
             state, raw, rec = codex_state(internal)
             detail = ""
             if rec is not None:
@@ -456,6 +456,7 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
                 "id": codex_id,
                 "name": label,
                 "subtitle": subtitle,
+                "description": description,
                 "internal_name": internal,
                 "state": state,
                 "raw_state": raw,
@@ -503,6 +504,9 @@ def create_app(engine: Optional[NeuralCoreEngine] = None, auto_start: bool = Tru
                 "memory_available_mb": health.get("memory_available_mb"),
                 "process_rss_mb": health.get("process_rss_mb"),
                 "low_memory_warning": health.get("low_memory_warning"),
+                "disk_io_mb_s": health.get("disk_io_mb_s"),
+                "disk_used_percent": health.get("disk_used_percent"),
+                "net_io_mb_s": health.get("net_io_mb_s"),
             },
             "scheduler": {
                 "active_count": scheduler.get("active_count", 0),

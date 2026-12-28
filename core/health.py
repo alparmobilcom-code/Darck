@@ -40,6 +40,8 @@ class SystemHealthSnapshot:
     disk_used_percent: float
     low_memory_warning: bool
     warnings: list[str]
+    disk_io_mb_s: Optional[float] = None
+    net_io_mb_s: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -59,6 +61,8 @@ class SystemHealthSnapshot:
             "disk_used_percent": round(self.disk_used_percent, 1),
             "low_memory_warning": self.low_memory_warning,
             "warnings": list(self.warnings),
+            "disk_io_mb_s": round(self.disk_io_mb_s, 3) if self.disk_io_mb_s is not None else None,
+            "net_io_mb_s": round(self.net_io_mb_s, 3) if self.net_io_mb_s is not None else None,
         }
 
 
@@ -198,6 +202,170 @@ def _read_posix_memory() -> tuple[Optional[float], Optional[float], Optional[flo
     return total_kb / 1024.0, avail_kb / 1024.0, used_pct
 
 
+class _MIB_IFROW(ctypes.Structure):
+    """Win32 MIB_IFROW row (iphlpapi GetIfTable) for real network byte counters."""
+
+    _fields_ = [
+        ("wszName", ctypes.c_wchar * 256),
+        ("dwIndex", ctypes.c_uint32),
+        ("dwType", ctypes.c_uint32),
+        ("dwMtu", ctypes.c_uint32),
+        ("dwSpeed", ctypes.c_uint32),
+        ("dwPhysAddrLen", ctypes.c_uint32),
+        ("bPhysAddr", ctypes.c_ubyte * 8),
+        ("dwAdminStatus", ctypes.c_uint32),
+        ("dwOperStatus", ctypes.c_uint32),
+        ("dwLastChange", ctypes.c_uint32),
+        ("dwInOctets", ctypes.c_uint32),
+        ("dwInUcastPkts", ctypes.c_uint32),
+        ("dwInNUcastPkts", ctypes.c_uint32),
+        ("dwInDiscards", ctypes.c_uint32),
+        ("dwInErrors", ctypes.c_uint32),
+        ("dwInUnknownProtos", ctypes.c_uint32),
+        ("dwOutOctets", ctypes.c_uint32),
+        ("dwOutUcastPkts", ctypes.c_uint32),
+        ("dwOutNUcastPkts", ctypes.c_uint32),
+        ("dwOutDiscards", ctypes.c_uint32),
+        ("dwOutErrors", ctypes.c_uint32),
+        ("dwOutQLen", ctypes.c_uint32),
+        ("dwDescrLen", ctypes.c_uint32),
+        ("bDescr", ctypes.c_ubyte * 256),
+    ]
+
+
+def _read_windows_net_io_bytes() -> Optional[int]:
+    """Read real cumulative network bytes (in+out) from Win32 GetIfTable."""
+    try:
+        iphlpapi = ctypes.WinDLL("iphlpapi")
+        size = ctypes.c_ulong(0)
+        if iphlpapi.GetIfTable(None, ctypes.byref(size)) != 122 or not size.value:
+            return None
+        buf = (ctypes.c_ubyte * size.value)()
+        if iphlpapi.GetIfTable(ctypes.cast(buf, ctypes.c_void_p), ctypes.byref(size)) != 0:
+            return None
+        count = ctypes.c_uint32.from_buffer(buf).value
+        if not count:
+            return None
+        offset = ctypes.sizeof(ctypes.c_uint32)
+        table = (_MIB_IFROW * count).from_buffer(buf, offset)
+        rows: list[tuple[str, int, int]] = []
+        for row in table:
+            if row.dwType in (0, 24):  # unspecified / loopback
+                continue
+            if row.dwOperStatus not in (4, 5):  # connected / operational
+                continue
+            length = min(int(row.dwDescrLen), 256)
+            desc = bytes(row.bDescr[:length]).decode("ascii", "ignore").strip("\x00").strip()
+            rows.append((desc, int(row.dwInOctets), int(row.dwOutOctets)))
+        total = 0
+        seen: set[tuple[int, int]] = set()
+        for i, (desc, in_octets, out_octets) in enumerate(rows):
+            # NDIS filter layers report the same counters with a longer description
+            # that starts with the physical adapter description. Skip them.
+            if desc and any(
+                j != i and other and desc.startswith(other) and len(other) < len(desc)
+                for j, (other, _, _) in enumerate(rows)
+            ):
+                continue
+            pair = (in_octets, out_octets)
+            if pair == (0, 0) or pair in seen:
+                continue
+            seen.add(pair)
+            total += in_octets + out_octets
+        return total
+    except Exception:
+        return None
+
+
+_PDH_FMT_DOUBLE = 0x00000200
+_PDH_LOCK = threading.Lock()
+_PDH_STATE: Dict[str, Any] = {"handle": None, "counters": None, "ready": False}
+
+
+class _PDH_FMT_COUNTERVALUE(ctypes.Structure):
+    _fields_ = [("CStatus", ctypes.c_uint32), ("doubleValue", ctypes.c_double)]
+
+
+def _read_windows_disk_io_bytes_per_s() -> Optional[float]:
+    """Read real total disk read+write bytes/sec via Win32 PDH performance counters."""
+    try:
+        with _PDH_LOCK:
+            state = _PDH_STATE
+            pdh = ctypes.WinDLL("pdh")
+            if state["handle"] is None:
+                query = ctypes.c_void_p()
+                if pdh.PdhOpenQueryW(None, 0, ctypes.byref(query)) != 0:
+                    return None
+                counters = []
+                for path in (
+                    r"\PhysicalDisk(_Total)\Disk Read Bytes/sec",
+                    r"\PhysicalDisk(_Total)\Disk Write Bytes/sec",
+                ):
+                    counter = ctypes.c_void_p()
+                    if pdh.PdhAddEnglishCounterW(query, ctypes.c_wchar_p(path), 0, ctypes.byref(counter)) != 0:
+                        pdh.PdhCloseQuery(query)
+                        return None
+                    counters.append(counter)
+                state["handle"] = query
+                state["counters"] = counters
+            if pdh.PdhCollectQueryData(state["handle"]) != 0:
+                return None
+            if not state["ready"]:
+                state["ready"] = True
+                return None  # first sample only seeds the counter rate
+            total = 0.0
+            for counter in state["counters"]:
+                value = _PDH_FMT_COUNTERVALUE()
+                status = pdh.PdhGetFormattedCounterValue(counter, _PDH_FMT_DOUBLE, None, ctypes.byref(value))
+                if status != 0 or value.CStatus not in (0, 1):
+                    return None
+                total += float(value.doubleValue)
+            return max(0.0, total)
+    except Exception:
+        return None
+
+
+def _read_posix_net_io_bytes() -> Optional[int]:
+    dev = Path("/proc/net/dev")
+    if not dev.exists():
+        return None
+    try:
+        total = 0
+        for line in dev.read_text(encoding="utf-8").splitlines()[2:]:
+            if ":" not in line:
+                continue
+            name, rest = line.split(":", 1)
+            if name.strip() == "lo":
+                continue
+            fields = rest.split()
+            if len(fields) >= 9:
+                total += int(fields[0]) + int(fields[8])
+        return total
+    except (OSError, ValueError):
+        return None
+
+
+def _read_posix_disk_io_bytes() -> Optional[int]:
+    stats = Path("/proc/diskstats")
+    if not stats.exists():
+        return None
+    import re
+
+    whole_disk = re.compile(r"^(sd[a-z]+|vd[a-z]+|xvd[a-z]+|hd[a-z]+|nvme\d+n\d+|mmcblk\d+)$")
+    try:
+        total = 0
+        for line in stats.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) < 10 or not whole_disk.match(parts[2]):
+                continue
+            sectors_read = int(parts[5])
+            sectors_written = int(parts[9])
+            total += (sectors_read + sectors_written) * 512
+        return total
+    except (OSError, ValueError):
+        return None
+
+
 class HealthMonitor:
     """Collects real host/process telemetry for the central engine."""
 
@@ -207,6 +375,9 @@ class HealthMonitor:
         self._started_monotonic = time.monotonic()
         self._last_snapshot: Optional[SystemHealthSnapshot] = None
         self._lock = threading.RLock()
+        self._last_io_monotonic: Optional[float] = None
+        self._last_net_bytes: Optional[int] = None
+        self._last_disk_bytes: Optional[int] = None
 
     def reset_uptime(self) -> None:
         with self._lock:
@@ -231,6 +402,19 @@ class HealthMonitor:
         except Exception:
             pass
 
+        net_bytes: Optional[int] = None
+        win_disk_rate: Optional[float] = None
+        posix_disk_bytes: Optional[int] = None
+        try:
+            if sys.platform == "win32":
+                net_bytes = _read_windows_net_io_bytes()
+                win_disk_rate = _read_windows_disk_io_bytes_per_s()
+            else:
+                net_bytes = _read_posix_net_io_bytes()
+                posix_disk_bytes = _read_posix_disk_io_bytes()
+        except Exception:
+            pass
+
         disk = shutil.disk_usage(self._base_dir)
         disk_total_gb = disk.total / (1024 ** 3)
         disk_free_gb = disk.free / (1024 ** 3)
@@ -247,7 +431,27 @@ class HealthMonitor:
             warnings.append(f"Disk space high: {disk_used_pct:.1f}% used.")
 
         with self._lock:
-            uptime = max(0.0, time.monotonic() - self._started_monotonic)
+            now_mono = time.monotonic()
+            dt = (now_mono - self._last_io_monotonic) if self._last_io_monotonic is not None else None
+            net_io_mb_s: Optional[float] = None
+            disk_io_mb_s: Optional[float] = None
+            if dt is not None and dt > 0.01:
+                if net_bytes is not None and self._last_net_bytes is not None:
+                    delta = net_bytes - self._last_net_bytes
+                    if delta < 0 and 0 <= self._last_net_bytes < 2 ** 32 and 0 <= net_bytes < 2 ** 32:
+                        delta = (2 ** 32 - self._last_net_bytes) + net_bytes
+                    if delta >= 0:
+                        net_io_mb_s = (delta / dt) / (1024 * 1024)
+                if posix_disk_bytes is not None and self._last_disk_bytes is not None:
+                    delta = posix_disk_bytes - self._last_disk_bytes
+                    if delta >= 0:
+                        disk_io_mb_s = (delta / dt) / (1024 * 1024)
+            if win_disk_rate is not None:
+                disk_io_mb_s = max(0.0, win_disk_rate) / (1024 * 1024)
+            self._last_io_monotonic = now_mono
+            self._last_net_bytes = net_bytes
+            self._last_disk_bytes = posix_disk_bytes
+            uptime = max(0.0, now_mono - self._started_monotonic)
             snap = SystemHealthSnapshot(
                 timestamp=utc_now_iso(),
                 platform_name=f"{platform.system()} {platform.release()}",
@@ -265,6 +469,8 @@ class HealthMonitor:
                 disk_used_percent=disk_used_pct,
                 low_memory_warning=low_mem,
                 warnings=warnings,
+                disk_io_mb_s=disk_io_mb_s,
+                net_io_mb_s=net_io_mb_s,
             )
             self._last_snapshot = snap
             return snap

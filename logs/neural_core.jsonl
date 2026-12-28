@@ -1795,3 +1795,84 @@
 {"timestamp": "2026-12-28T00:46:24.889362+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'event_bus' stopped", "context": {"reason": "Engine shutdown"}}
 {"timestamp": "2026-12-28T00:46:24.889474+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'structured_logger' stopped", "context": {"reason": "Engine shutdown"}}
 {"timestamp": "2026-12-28T00:46:24.889589+00:00", "level": "INFO", "source": "core.engine", "message": "Engine shutdown complete", "context": {}}
+{"timestamp": "2026-12-28T00:51:17.783430+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'structured_logger'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:17.785550+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'event_bus'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:17.786697+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'task_scheduler'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:17.787496+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'health_monitor'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:17.830759+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'web_hunter'", "context": {"phase": "03"}}
+{"timestamp": "2026-12-28T00:51:17.919559+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'deep_reader'", "context": {"phase": "04"}}
+{"timestamp": "2026-12-28T00:51:17.959393+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'knowledge_vault'", "context": {"phase": "05"}}
+{"timestamp": "2026-12-28T00:51:17.999266+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'shadow_memory'", "context": {"phase": "06"}}
+{"timestamp": "2026-12-28T00:51:18.028176+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'auto_learn'", "context": {"phase": "07"}}
+{"timestamp": "2026-12-28T00:51:18.048814+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'dark_shield'", "context": {"phase": "09"}}
+{"timestamp": "2026-12-28T00:51:18.049023+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'code_intelligence'", "context": {"phase": "08"}}
+{"timestamp": "2026-12-28T00:51:18.049161+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'dark_evolution'", "context": {"phase": "10"}}
+{"timestamp": "2026-12-28T00:51:18.050972+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'ascension_chat'", "context": {"phase": "11"}}
+{"timestamp": "2026-12-28T00:51:18.095372+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'ghost_agent'", "context": {"phase": "13"}}
+{"timestamp": "2026-12-28T00:51:18.100700+00:00", "level": "INFO", "source": "core.engine", "message": "Initializing DARCK NEURAL CORE engine (Phase 02)", "context": {"environment": "local", "max_workers": 2}}
+{"timestamp": "2026-12-28T00:51:18.100947+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'structured_logger' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.101115+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'event_bus' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.106167+00:00", "level": "INFO", "source": "core.scheduler", "message": "Task scheduler started", "context": {"max_workers": 2}}
+{"timestamp": "2026-12-28T00:51:18.106487+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'task_scheduler' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.473364+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'health_monitor' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.580703+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'web_hunter' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.589462+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'deep_reader' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.600736+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'knowledge_vault' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.610749+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'shadow_memory' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.617063+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'auto_learn' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.631288+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_shield' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.638775+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'code_intelligence' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.646408+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_evolution' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.667678+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ascension_chat' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.684071+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ghost_agent' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.684318+00:00", "level": "INFO", "source": "core.engine", "message": "Engine startup finished with state 'operational'", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.899134+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'structured_logger'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:18.899384+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'event_bus'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:18.899523+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'task_scheduler'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:18.899648+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'health_monitor'", "context": {"phase": "02"}}
+{"timestamp": "2026-12-28T00:51:18.899782+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'web_hunter'", "context": {"phase": "03"}}
+{"timestamp": "2026-12-28T00:51:18.899982+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'deep_reader'", "context": {"phase": "04"}}
+{"timestamp": "2026-12-28T00:51:18.900168+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'knowledge_vault'", "context": {"phase": "05"}}
+{"timestamp": "2026-12-28T00:51:18.900554+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'shadow_memory'", "context": {"phase": "06"}}
+{"timestamp": "2026-12-28T00:51:18.900793+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'auto_learn'", "context": {"phase": "07"}}
+{"timestamp": "2026-12-28T00:51:18.900984+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'dark_shield'", "context": {"phase": "09"}}
+{"timestamp": "2026-12-28T00:51:18.901157+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'code_intelligence'", "context": {"phase": "08"}}
+{"timestamp": "2026-12-28T00:51:18.901328+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'dark_evolution'", "context": {"phase": "10"}}
+{"timestamp": "2026-12-28T00:51:18.901492+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'ascension_chat'", "context": {"phase": "11"}}
+{"timestamp": "2026-12-28T00:51:18.901662+00:00", "level": "INFO", "source": "core.registry", "message": "Registered module 'ghost_agent'", "context": {"phase": "13"}}
+{"timestamp": "2026-12-28T00:51:18.901871+00:00", "level": "INFO", "source": "core.engine", "message": "Initializing DARCK NEURAL CORE engine (Phase 02)", "context": {"environment": "local", "max_workers": 2}}
+{"timestamp": "2026-12-28T00:51:18.904274+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'structured_logger' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.905768+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'event_bus' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.906839+00:00", "level": "INFO", "source": "core.scheduler", "message": "Task scheduler started", "context": {"max_workers": 2}}
+{"timestamp": "2026-12-28T00:51:18.907151+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'task_scheduler' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.908811+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'health_monitor' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.932248+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'web_hunter' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.940265+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'deep_reader' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.948002+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'knowledge_vault' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.960492+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'shadow_memory' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:18.965885+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'auto_learn' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.029038+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_shield' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.032827+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'code_intelligence' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.079613+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_evolution' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.108340+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ascension_chat' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.131516+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ghost_agent' started (operational)", "context": {}}
+{"timestamp": "2026-12-28T00:51:19.131748+00:00", "level": "INFO", "source": "core.engine", "message": "Engine startup finished with state 'operational'", "context": {}}
+{"timestamp": "2026-12-28T00:51:20.933907+00:00", "level": "INFO", "source": "core.engine", "message": "Shutting down DARCK NEURAL CORE engine", "context": {}}
+{"timestamp": "2026-12-28T00:51:20.934594+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ghost_agent' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.934906+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'ascension_chat' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.935362+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_evolution' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.935704+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'code_intelligence' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.937566+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'dark_shield' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.939019+00:00", "level": "INFO", "source": "auto_learn", "message": "Auto Learn stopped; recurring schedule cancelled", "context": {}}
+{"timestamp": "2026-12-28T00:51:20.939605+00:00", "level": "INFO", "source": "auto_learn", "message": "Auto Learn stopped; recurring schedule cancelled", "context": {}}
+{"timestamp": "2026-12-28T00:51:20.941192+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'auto_learn' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.942116+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'shadow_memory' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.942738+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'knowledge_vault' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.943606+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'deep_reader' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.944311+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'web_hunter' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.944784+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'health_monitor' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.945449+00:00", "level": "INFO", "source": "core.scheduler", "message": "Task scheduler stopped cleanly", "context": {}}
+{"timestamp": "2026-12-28T00:51:20.945657+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'task_scheduler' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.945810+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'event_bus' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.945948+00:00", "level": "INFO", "source": "core.registry", "message": "Module 'structured_logger' stopped", "context": {"reason": "Engine shutdown"}}
+{"timestamp": "2026-12-28T00:51:20.946110+00:00", "level": "INFO", "source": "core.engine", "message": "Engine shutdown complete", "context": {}}

@@ -8,8 +8,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: #11161D;
+  border: 1px solid #2A3441;
   border-radius: 0px;
   box-shadow: var(--shadow-panel);
   backdrop-filter: none;
@@ -19,7 +19,7 @@
 }
 
 .panel:hover {
-  border-color: var(--border-default);
+  border-color: #2A3441;
 }
 
 .panel-accent {
@@ -35,7 +35,7 @@
   gap: 0.65rem;
   padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: linear-gradient(90deg, rgba(0, 255, 156, 0.16), rgba(0, 255, 156, 0.02) 70%);
 }
 
 .panel-title-wrap {
@@ -59,7 +59,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-primary);
+  color: #00FF9C;
   text-shadow: 0 0 6px var(--accent-glow-soft);
 }
 
@@ -175,8 +175,9 @@
   padding: 2px 8px;
   border-radius: 0px;
   font-family: var(--font-terminal);
-  font-size: 0.64rem;
-  letter-spacing: 0.06em;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -343,8 +344,8 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.95rem 1rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: #141B23;
+  border: 1px solid #2E3A48;
   border-radius: 0px;
   box-shadow: var(--shadow-panel);
   overflow: hidden;
@@ -378,7 +379,7 @@
   font-size: 0.66rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: #8B98A8;
 }
 
 .stat-icon {
@@ -410,7 +411,8 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.03em;
-  color: var(--text-primary);
+  color: #F0F6FC;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -602,11 +604,11 @@
   text-align: left;
   padding: 0.65rem 0.9rem;
   font-family: var(--font-terminal);
-  font-size: 0.63rem;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: #9FB0C2;
   border-bottom: 1px solid var(--border-subtle);
   border-top: 1px solid var(--border-subtle);
   white-space: nowrap;
@@ -615,7 +617,7 @@
 
 .data-table td {
   padding: 0.72rem 0.9rem;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid #1E2732;
   color: var(--text-secondary);
   vertical-align: middle;
 }
@@ -625,7 +627,7 @@
 }
 
 .data-table tbody tr:hover {
-  background: var(--bg-surface-hover);
+  background: rgba(0, 255, 156, 0.08);
 }
 
 .data-table tbody tr:last-child td {
@@ -633,8 +635,14 @@
 }
 
 .data-table .cell-primary {
-  color: var(--text-primary);
-  font-weight: 500;
+  color: #F0F6FC;
+  font-weight: 600;
+}
+
+/* Module name elements (applied if present in HTML) */
+.mod-name {
+  color: #F0F6FC;
+  font-weight: 600;
 }
 
 .mono {

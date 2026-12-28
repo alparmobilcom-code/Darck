@@ -495,8 +495,48 @@
   .vault-grid,
   .memory-grid,
   .swatch-grid { grid-template-columns: minmax(0, 1fr); }
-  .bar-chart { height: 128px; gap: 0.25rem; }
   .bar-axis { gap: 0.25rem; font-size: 0.54rem; }
+}
+
+/* ---------- Phase 08: Animated radar sweep, flicker, heading text-shadow ---------- */
+.radar-sweep {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 255, 156, 0.08);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+  overflow: hidden;
+}
+
+.radar-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 255, 156, 0.9), transparent);
+  animation: radar-sweep 3.5s linear infinite;
+}
+
+@keyframes radar-sweep {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.app {
+  animation: flicker 6s infinite;
+}
+
+@keyframes flicker {
+  0%, 98%, 100% { opacity: 1; }
+  99% { opacity: 0.72; }
+  98.5% { opacity: 0.88; }
+}
+
+h1, h2, .page-title, .panel-title, .page-eyebrow {
+  text-shadow: 0 0 10px var(--accent-glow-soft);
 }
 
 /* ---------- Phase 05: Knowledge Vault (live SQLite/FTS5 dashboard) ---------- */
